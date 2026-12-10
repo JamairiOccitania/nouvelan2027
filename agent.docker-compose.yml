@@ -1,0 +1,129 @@
+# =============================================================================
+# Agent Claude Code en conteneur — fichier IDENTIQUE dans tous les projets.
+# Adapté du kit utilisé sur la VM de bureau, pour la structure de ce VPS/Mac :
+# réseaux `proxy` + `db` partagés, un réseau privé `<projet>_default` par projet.
+#
+#   docker compose -f agent.docker-compose.yml up -d --build
+#   docker compose -f agent.docker-compose.yml exec claude claude
+#
+# Prérequis : la stack applicative du projet tourne (son réseau <projet>_default
+# doit exister) et son .env contient :
+#   PROJECT=recettes                   # EXACTEMENT le nom du projet Compose de la stack (`name:` de son compose)
+#   (ne PAS utiliser COMPOSE_PROJECT_NAME : cette variable prime sur `name:` et ferait
+#    entrer l'agent dans le même projet Compose que la stack)
+#   UID=501                            # $(id -u) — ajouté par installer.sh
+#   GID=20                             # $(id -g)
+# =============================================================================
+
+# Projet distinct de la stack applicative : l'agent se démarre et s'arrête sans
+# toucher aux services.
+name: ${PROJECT:-app}-agent
+
+services:
+
+  # Proxy de socket Docker : ne laisse passer que des FAMILLES de routes.
+  # Seul, il permettrait d'agir sur tous les conteneurs de la machine (donc
+  # root sur l'hôte) : l'agent ne le joint jamais directement, voir docker-filter.
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:0.3.0
+    container_name: ${PROJECT:-app}_docker-proxy
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1
+      EXEC: 1
+      POST: 1       # requis : sans lui, EXEC est en lecture seule
+      VERSION: 1
+      PING: 1
+      # Laissés à 0, donc refusés : IMAGES, BUILD, VOLUMES, NETWORKS, SERVICES,
+      # SWARM, NODES, SECRETS, CONFIGS, PLUGINS, SYSTEM, AUTH.
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - socket
+
+  # Filtre nginx en liste blanche : seuls les conteneurs <projet>-<service>-<n>
+  # de CETTE stack sont visibles. Les conteneurs de l'agent (nom avec « _ »),
+  # l'infra (Traefik, PostgreSQL) et les autres projets restent hors d'atteinte.
+  docker-filter:
+    image: nginx:1.27.5-alpine
+    container_name: ${PROJECT:-app}_docker-filter
+    restart: unless-stopped
+    environment:
+      COMPOSE_PROJECT_NAME: ${PROJECT:-app}
+    volumes:
+      - ./agent-docker-filter.conf.template:/etc/nginx/templates/default.conf.template:ro
+    depends_on:
+      - docker-proxy
+    networks:
+      - default
+      - socket
+
+  claude:
+    container_name: ${PROJECT:-app}_claude
+    build:
+      context: .
+      dockerfile: Dockerfile.claude
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    init: true
+    stdin_open: true
+    tty: true
+    working_dir: /workspace
+    command: sleep infinity
+    depends_on:
+      - docker-filter
+
+    volumes:
+      # Le projet. Le code est donc partagé avec les conteneurs de la stack
+      # (montés sur /app) : les serveurs de dev rechargent à chaud.
+      - ./:/workspace
+
+      # Le .env n'est pas lisible depuis /workspace (fichier remplacé par un fichier vide).
+      # LIMITE : les variables d'un service restent lisibles par `docker exec <service> env`.
+      - /dev/null:/workspace/.env:ro
+
+      # Authentification et historique : conservés d'une reconstruction à l'autre.
+      - claude-config:/home/node/.claude
+      - claude-state:/home/node/.local/share/claude
+
+      # Identité git seulement. Le fichier doit exister sur l'hôte.
+      - ${HOME}/.gitconfig:/home/node/.gitconfig:ro
+
+      # DELIBEREMENT ABSENTS : /var/run/docker.sock, ~/.ssh, ~/.aws, ~/.config.
+      # Pas de clé SSH : les `git push` se font depuis le Mac, pas depuis l'agent.
+
+    environment:
+      DOCKER_HOST: tcp://docker-filter:2375
+      CLAUDE_CONFIG_DIR: /home/node/.claude
+      COMPOSE_PROJECT_NAME: ${PROJECT:-app}
+      TZ: Europe/Paris
+      # Services de la stack sur son réseau privé (noms du template-project).
+      # Pas de DATABASE_URL ni d'accès réseau à PostgreSQL : la base est sur le
+      # réseau `db`, partagé entre tous les projets. L'agent passe par
+      # `docker exec <projet>-api-1 python manage.py shell`.
+      API_URL: http://api:8000
+      WEB_URL: http://front:5173
+
+    networks:
+      - default    # pour joindre docker-filter
+      - app        # réseau privé de la stack : api, front…
+
+volumes:
+  claude-config:
+    name: ${PROJECT:-app}_claude-config
+  claude-state:
+    name: ${PROJECT:-app}_claude-state
+
+networks:
+  default:
+
+  # Filtre + proxy, sans l'agent. « internal » : aucune sortie vers l'extérieur.
+  socket:
+    internal: true
+
+  # Réseau privé de la stack applicative (créé par Compose si les services
+  # déclarent le réseau `default`, comme dans template-project et template-bot).
+  app:
+    external: true
+    name: ${PROJECT:-app}_default

@@ -1,0 +1,105 @@
+# =============================================================================
+# Filtre de l'API Docker pour l'agent — fichier IDENTIQUE dans tous les projets.
+#
+# POURQUOI CE FILTRE EN PLUS DE docker-proxy ?
+#   docker-socket-proxy filtre par FAMILLE de routes (CONTAINERS, EXEC…), pas
+#   par conteneur. Avec lui seul, l'agent pouvait :
+#     - lister et inspecter les conteneurs de TOUS les projets de la machine,
+#       variables d'environnement (donc mots de passe) comprises ;
+#     - faire « exec » dans n'importe lequel d'entre eux ;
+#     - faire « exec » dans docker-proxy lui-même, qui monte le socket :
+#       c'est-à-dire root sur l'hôte ;
+#     - créer un conteneur (POST /containers/create relève de CONTAINERS+POST).
+#
+#   Ce filtre est une LISTE BLANCHE : seules les routes ci-dessous passent, et
+#   seulement pour les conteneurs de la stack applicative, reconnus à leur nom
+#   Compose « <projet>-<service>-<numéro> ». Tout le reste reçoit 403.
+#
+#   Les conteneurs de l'agent (<projet>_claude, <projet>_docker-proxy,
+#   <projet>_docker-filter) portent un « _ » : ils sont volontairement exclus.
+#
+# LIMITE : un nom de service contenant « - » n'est pas reconnu (le motif
+#   n'accepte que [a-z0-9_]). C'est voulu : sinon le projet « trauc-agent »
+#   ou « trauc-autre » serait confondu avec « trauc ». Nommer les services
+#   sans tiret.
+#
+# ${COMPOSE_PROJECT_NAME} est remplacé au démarrage par l'image nginx
+# (mécanisme /etc/nginx/templates). Les variables nginx ($uri…) ne le sont
+# pas : seules les variables d'environnement définies sont substituées.
+# =============================================================================
+
+# Chemin BRUT, avant décodage et normalisation par nginx.
+map $request_uri $agent_raw_path {
+    "~^(?<p>[^?]*)" $p;
+}
+
+# « docker exec -i » bascule la connexion HTTP en flux brut (Upgrade: tcp).
+map $http_upgrade $agent_connection {
+    default upgrade;
+    ""      "";
+}
+
+server {
+    listen 2375;
+
+    # Encodages et remontées refusés d'emblée : nginx teste ses règles sur le
+    # chemin décodé, mais transmet le chemin brut. Sans ce garde-fou, un
+    # « %2F.. » pourrait faire valider un chemin et en transmettre un autre.
+    if ($agent_raw_path ~ "(%|\.\.|//)") {
+        return 403;
+    }
+
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $agent_connection;
+    proxy_buffering off;
+    proxy_request_buffering off;
+    # Une session « exec » peut durer (tests, shell) : pas de coupure à 60 s.
+    proxy_read_timeout 1d;
+    proxy_send_timeout 1d;
+
+    # Négociation du client.
+    location ~ ^/(v[0-9.]+/)?(_ping|version)$ {
+        limit_except GET { deny all; }   # GET autorise aussi HEAD
+        proxy_pass http://docker-proxy:2375;
+    }
+
+    # docker ps : le filtre de nom est IMPOSÉ, la requête du client écrasée.
+    # Le laisser ajouter le sien suffirait à contourner le nôtre (le démon ne
+    # lit que le premier paramètre « filters »).
+    # Filtre : {"name":["^/?<projet>-[a-z0-9_]+-[0-9]+$"]}
+    location ~ ^/(v[0-9.]+/)?containers/json$ {
+        limit_except GET { deny all; }
+        set $agent_all "";
+        if ($arg_all ~ "^(1|true)$") {
+            set $agent_all "&all=1";
+        }
+        # « rewrite … break » : nginx transmet alors l'URI réécrite, et non
+        # la requête d'origine (ce que « set $args » ne garantit pas).
+        rewrite ^ $uri?filters=%7B%22name%22%3A%5B%22%5E%2F%3F${COMPOSE_PROJECT_NAME}-%5Ba-z0-9_%5D%2B-%5B0-9%5D%2B%24%22%5D%7D$agent_all? break;
+        proxy_pass http://docker-proxy:2375;
+    }
+
+    # Inspection et journaux d'un conteneur de la stack.
+    location ~ ^/(v[0-9.]+/)?containers/${COMPOSE_PROJECT_NAME}-[a-z0-9_]+-[0-9]+/(json|logs)$ {
+        limit_except GET { deny all; }
+        proxy_pass http://docker-proxy:2375;
+    }
+
+    # Ouverture d'une session « exec » dans un conteneur de la stack.
+    location ~ ^/(v[0-9.]+/)?containers/${COMPOSE_PROJECT_NAME}-[a-z0-9_]+-[0-9]+/exec$ {
+        limit_except POST { deny all; }
+        proxy_pass http://docker-proxy:2375;
+    }
+
+    # Suite de la session : démarrage, taille du terminal, code de sortie.
+    # Un identifiant d'exec ne s'obtient que par la route précédente, donc
+    # seulement sur un conteneur autorisé.
+    location ~ "^/(v[0-9.]+/)?exec/[0-9a-f]{64}/(start|resize|json)$" {
+        proxy_pass http://docker-proxy:2375;
+    }
+
+    location / {
+        return 403;
+    }
+}

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Prépare ta nuit 2026 → 2027</title>
+  <meta name="description" content="Mini escape game du Nouvel An : 3 énigmes dans la forêt.">
+  <meta name="theme-color" content="#A9A3D4">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 3 L31 18 H25 L34 30 H6 L15 18 H9 Z' fill='%23A8DCC8' stroke='%233B3346' stroke-width='3' stroke-linejoin='round'/%3E%3Crect x='17' y='30' width='6' height='7' fill='%233B3346'/%3E%3C/svg%3E">
+  <link rel="preload" href="img/accueil.jpg" as="image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Formulaire repéré par Netlify Forms au déploiement (jamais affiché) : réponses oui/non -->
+  <form name="rsvp" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+    <input type="hidden" name="form-name" value="rsvp">
+    <input type="text" name="invite">
+    <input type="text" name="reponse">
+    <input type="text" name="bot-field">
+  </form>
+
+  <main id="app" class="app">
+
+    <!-- ============ ACCUEIL ============ -->
+    <section class="ecran ecran--centre" id="ecran-accueil" data-ecran="accueil" aria-labelledby="titre-accueil">
+      <p class="cartouche">Jeudi 31 décembre</p>
+      <h1 class="titre-principal" id="titre-accueil" tabindex="-1"><span data-t="titre">Prépare ta nuit</span></h1>
+      <p class="sous-titre">2026 → 2027</p>
+
+      <h2 class="bienvenue" data-t="bienvenue">Bienvenue !</h2>
+      <div class="case case--image">
+        <div class="cadrage cadrage--entier" role="img" aria-label="Une guinguette dans la forêt enneigée : des gens et des animaux dansent autour d'un poêle à bois, sous une guirlande de lampions"></div>
+      </div>
+
+      <div class="case">
+        <p class="texte-grand" id="rsvp-question">Tu seras des nôtres pour le réveillon ?</p>
+        <div class="rsvp__boutons" role="group" aria-labelledby="rsvp-question">
+          <button type="button" class="btn btn--principal" id="btn-oui">Oui !</button>
+          <button type="button" class="btn btn--papier" id="btn-non">Non</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ NON ============ -->
+    <section class="ecran ecran--centre" id="ecran-non" data-ecran="non" aria-labelledby="titre-non" hidden>
+      <p class="cartouche">Jeudi 31 décembre</p>
+      <p class="titre-principal"><span data-t="titre">Prépare ta nuit</span></p>
+      <p class="sous-titre">2026 → 2027</p>
+
+      <div class="case case--image">
+        <div class="cadrage cadrage--poele cadrage--terne" role="img" aria-label="Le poêle à bois de la guinguette"></div>
+      </div>
+
+      <div class="case">
+        <h2 class="oh-non" id="titre-non" tabindex="-1">Oh non…</h2>
+        <p class="texte-grand" id="texte-non"></p>
+      </div>
+
+      <div class="case case--menthe">
+        <p class="texte-grand" data-t="avis">Tu as changé d'avis ?</p>
+        <button type="button" class="btn btn--principal" id="btn-finalement">Finalement, je viens !</button>
+      </div>
+    </section>
+
+    <!-- ============ EN-TÊTE COMMUN DES ÉNIGMES ============ -->
+    <header class="entete" id="entete" hidden>
+      <div class="entete__ligne">
+        <p class="entete__titre" data-t="titre">Prépare ta nuit</p>
+        <p class="badge" id="badge">Énigme 1 / 3</p>
+      </div>
+      <div class="progression" id="progression" role="progressbar" aria-label="Énigmes résolues" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" aria-valuetext="0 énigme résolue sur 3">
+        <span class="progression__seg"></span><span class="progression__seg"></span><span class="progression__seg"></span>
+      </div>
+    </header>
+
+    <!-- ============ ÉNIGME 1 ============ -->
+    <section class="ecran ecran--enigme" id="ecran-e1" data-ecran="e1" aria-labelledby="titre-e1" hidden>
+      <div class="enigme__illus">
+        <div class="case case--image">
+          <button type="button" class="cadrage cadrage--entier cadrage--zoomable" id="btn-zoom" aria-haspopup="dialog" aria-label="Agrandir l'illustration : une guinguette dans la forêt enneigée, des gens et des animaux dansent autour d'un poêle à bois, sous une guirlande de lampions">
+            <span class="pastille-zoom" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M15 15L21 21M10 7V13M7 10H13" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+              <span data-t="zoom">Touche pour zoomer</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="enigme__corps">
+        <div class="case case--question">
+          <h2 class="titre-enigme" id="titre-e1" tabindex="-1">Le cadenas de la piste</h2>
+          <p data-t="e1-consigne"></p>
+
+          <form class="reponse" id="form-e1" novalidate>
+            <fieldset class="code">
+              <legend class="etiquette">Code du cadenas</legend>
+              <div class="code__cases">
+                <div class="code__case">
+                  <label for="e1-hiboux" class="etiquette">Hiboux</label>
+                  <input id="e1-hiboux" class="champ champ--chiffre" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off">
+                </div>
+                <div class="code__case">
+                  <label for="e1-herissons" class="etiquette">Hérissons</label>
+                  <input id="e1-herissons" class="champ champ--chiffre" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off">
+                </div>
+                <div class="code__case">
+                  <label for="e1-ecureuils" class="etiquette">Écureuils</label>
+                  <input id="e1-ecureuils" class="champ champ--chiffre" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off">
+                </div>
+              </div>
+            </fieldset>
+            <p class="erreur" role="alert"></p>
+            <button type="submit" class="btn btn--principal">Ouvrir le cadenas</button>
+          </form>
+          <div class="aides"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ÉNIGME 2 ============ -->
+    <section class="ecran ecran--enigme" id="ecran-e2" data-ecran="e2" aria-labelledby="titre-e2" hidden>
+      <div class="enigme__illus">
+        <div class="case case--image">
+          <div class="cadrage cadrage--bar" role="img" aria-label="Le bar en bois de la guinguette, tenu par un ours. Sur une ardoise, sous la mention Message du jour, un message codé en trois mots : P M A C, puis E D, puis U E F.">
+            <div class="ardoise" aria-hidden="true">
+              <p class="ardoise__titre">Message du jour</p>
+              <p class="ardoise__message"><span>PMAC</span> <span>ED</span> <span>UEF</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="enigme__corps">
+        <div class="case case--question">
+          <h2 class="titre-enigme" id="titre-e2" tabindex="-1">L'ardoise du bar</h2>
+          <p>L'ours a laissé un message sur son ardoise… mais il écrit comme dans un miroir.</p>
+
+          <form class="reponse" id="form-e2" novalidate>
+            <label for="e2-reponse" class="etiquette">Message décodé</label>
+            <input id="e2-reponse" class="champ" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <p class="erreur" role="alert"></p>
+            <button type="submit" class="btn btn--principal">Valider</button>
+          </form>
+          <div class="aides"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ÉNIGME 3 ============ -->
+    <section class="ecran ecran--enigme" id="ecran-e3" data-ecran="e3" aria-labelledby="titre-e3" hidden>
+      <div class="enigme__illus">
+        <div class="case case--image">
+          <div class="cadrage cadrage--poele" id="cadrage-coffre" role="img" aria-label="Le poêle à bois de la guinguette. Devant, une plaque porte un mot écrit en symboles de la nature.">
+            <div class="plaque" id="mot-code" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="alphabet">
+          <p class="etiquette" id="alphabet-titre">L'alphabet de la forêt</p>
+          <ul class="alphabet__liste" id="alphabet" aria-labelledby="alphabet-titre"></ul>
+        </div>
+      </div>
+
+      <div class="enigme__corps">
+        <div class="case case--question">
+          <h2 class="titre-enigme" id="titre-e3" tabindex="-1">Le coffre près du poêle</h2>
+          <p data-t="e3-consigne"></p>
+
+          <form class="reponse" id="form-e3" novalidate>
+            <label for="e3-reponse" class="etiquette">Le mot du coffre</label>
+            <input id="e3-reponse" class="champ" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <p class="erreur" role="alert"></p>
+            <button type="submit" class="btn btn--principal">Ouvrir le coffre</button>
+          </form>
+          <div class="aides"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ LES ÉTOILES ============ -->
+    <section class="ecran ecran--centre" id="ecran-etoiles" data-ecran="etoiles" aria-labelledby="titre-etoiles" hidden>
+      <p class="onomatopee onomatopee--statique" aria-hidden="true">CRAC !</p>
+      <h2 class="titre-enigme" id="titre-etoiles" tabindex="-1">Le coffre est ouvert !</h2>
+      <p class="texte-grand" data-t="etoiles-consigne"></p>
+
+      <div class="case case--image">
+        <div class="cadrage cadrage--ciel" id="ciel" role="group" aria-label="Le ciel au-dessus de la guinguette, avec cinq étoiles"></div>
+      </div>
+      <p class="texte-grand" data-t="etoiles-aide"></p>
+    </section>
+
+    <!-- ============ FINAL ============ -->
+    <section class="ecran ecran--centre" id="ecran-final" data-ecran="final" aria-labelledby="titre-final" hidden>
+      <p class="onomatopee onomatopee--statique" aria-hidden="true">TADAM !</p>
+      <h1 class="titre-principal" id="titre-final" tabindex="-1">Bravo !</h1>
+
+      <div class="case case--mission">
+        <p class="etiquette" id="mission-titre">Ta mission pour le 31</p>
+        <h2 class="mission__titre" id="mission-apporte">Tu apportes :</h2>
+        <ul class="mission__liste" id="mission-liste" aria-labelledby="mission-apporte"></ul>
+      </div>
+
+      <div class="case case--menthe">
+        <p class="texte-grand" id="rdv-texte"></p>
+      </div>
+
+      <button type="button" class="lien" id="btn-recommencer">Recommencer l'aventure</button>
+    </section>
+  </main>
+
+  <!-- Image en plein écran (énigme 1) -->
+  <div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-label="Illustration en plein écran" hidden>
+    <button type="button" class="btn btn--papier zoom__fermer" id="zoom-fermer">Fermer</button>
+    <div class="zoom__defilement">
+      <img class="zoom__image" id="zoom-image" width="1152" height="864" alt="La guinguette dans la forêt enneigée : des gens et des animaux dansent autour d'un poêle à bois, sous une guirlande de lampions, avec un ours derrière son bar.">
+    </div>
+  </div>
+
+  <!-- Calques d'effets -->
+  <div class="effets" id="effets" aria-hidden="true"></div>
+  <div class="celebration" id="celebration" aria-hidden="true" hidden>
+    <p class="onomatopee" id="celebration-ono"></p>
+    <p class="celebration__phrase" id="celebration-phrase"></p>
+  </div>
+  <p class="visuellement-cache" id="annonce" aria-live="polite"></p>
+
+  <script src="script.js"></script>
+</body>
+</html>

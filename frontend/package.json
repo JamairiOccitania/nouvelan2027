@@ -1,0 +1,11 @@
+{
+  "name": "app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Prépare ta nuit 2026 → 2027 : mini escape game statique (frontend/site/).",
+  "scripts": {
+    "dev": "node outils/serveur-dev.js",
+    "build": "node outils/build.js",
+    "lint": "node --check site/script.js && node outils/verifier.js"
+  }
+}

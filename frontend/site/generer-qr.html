@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>QR codes des invités — Prépare ta nuit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .qr-page { max-width: 68.75rem; margin: 0 auto; padding: 1.25rem; display: grid; gap: 1.25rem; }
+    .qr-page h1 { font-size: clamp(2.25rem, 8vw, 3.5rem); }
+    .qr-reglages { display: grid; gap: .75rem; }
+    .qr-reglages .btn { width: auto; justify-self: start; }
+    .qr-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+    .qr-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+    .qr-carte { display: grid; gap: .5rem; text-align: center; }
+    .qr-carte canvas { width: 100%; height: auto; border: 2px solid var(--encre); border-radius: 6px; background: #fff; }
+    .qr-carte h2 { margin: 0; font-family: var(--police-titre); font-weight: 400; font-size: 1.75rem; letter-spacing: .03em; }
+    .qr-url { font-size: .9375rem; overflow-wrap: anywhere; }
+    .qr-url a { color: var(--encre); }
+    .qr-carte .btn { width: 100%; font-size: 1.25rem; text-decoration: none; }
+    .qr-erreur { color: var(--framboise); }
+    .champ { text-transform: none; }
+  </style>
+</head>
+<body>
+  <main class="qr-page">
+    <h1 class="titre-principal">QR codes des invités</h1>
+
+    <form class="case qr-reglages" id="form-qr">
+      <label class="etiquette" for="adresse">Adresse du site (en ligne)</label>
+      <input class="champ" id="adresse" type="url" required placeholder="https://mon-site.netlify.app/" autocomplete="off" spellcheck="false">
+      <p>Les liens produits : <strong>adresse?c=code</strong>, un par invité de <code>CONFIG.invites</code> (dans <code>script.js</code>). Images PNG de 600 × 600 px, fond blanc avec marge.</p>
+      <p class="qr-erreur" id="qr-erreur" role="alert"></p>
+      <div class="qr-actions">
+        <button class="btn btn--principal" type="submit">Générer les QR codes</button>
+        <button class="btn btn--menthe" type="button" id="tout-telecharger" hidden>Tout télécharger</button>
+      </div>
+    </form>
+
+    <ul class="qr-grille" id="grille"></ul>
+  </main>
+
+  <!-- CONFIG vient de script.js (le jeu ne démarre pas sur cette page) -->
+  <script src="script.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <script>
+    if (typeof qrcode === "undefined") {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>');
+    }
+  </script>
+  <script>
+  (function () {
+    "use strict";
+    const TAILLE = 600;          // px
+    const MARGE_MODULES = 4;     // zone blanche réglementaire autour du code
+
+    const form = document.getElementById("form-qr");
+    const champ = document.getElementById("adresse");
+    const grille = document.getElementById("grille");
+    const erreur = document.getElementById("qr-erreur");
+    const toutBtn = document.getElementById("tout-telecharger");
+
+    // Adresse proposée par défaut : le dossier de cette page
+    champ.value = new URL("./", window.location.href).href;
+
+    function dessiner(texte) {
+      const qr = qrcode(0, "M");
+      qr.addData(texte);
+      qr.make();
+      const n = qr.getModuleCount();
+      const module = Math.floor(TAILLE / (n + 2 * MARGE_MODULES));
+      const decalage = Math.floor((TAILLE - module * n) / 2);
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = TAILLE;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, TAILLE, TAILLE);
+      ctx.fillStyle = "#000000";
+      for (let l = 0; l < n; l++) {
+        for (let c = 0; c < n; c++) {
+          if (qr.isDark(l, c)) ctx.fillRect(decalage + c * module, decalage + l * module, module, module);
+        }
+      }
+      return canvas;
+    }
+
+    function generer() {
+      erreur.textContent = "";
+      grille.replaceChildren();
+      toutBtn.hidden = true;
+      if (typeof qrcode === "undefined") {
+        erreur.textContent = "La bibliothèque QR n'a pas pu être chargée (connexion internet ?).";
+        return;
+      }
+      let base;
+      try {
+        base = new URL(champ.value.trim());
+        if (!/^https?:$/.test(base.protocol)) throw new Error();
+      } catch (e) {
+        erreur.textContent = "Adresse invalide : elle doit commencer par https://";
+        return;
+      }
+      base.search = "";
+      base.hash = "";
+
+      Object.entries(CONFIG.invites).forEach(([code, invite]) => {
+        const url = new URL(base.href);
+        url.searchParams.set("c", code);
+        const canvas = dessiner(url.href);
+        canvas.setAttribute("role", "img");
+        canvas.setAttribute("aria-label", `QR code pour ${invite.noms}`);
+
+        const li = document.createElement("li");
+        li.className = "case qr-carte";
+        const h2 = document.createElement("h2");
+        h2.textContent = invite.noms;
+        const p = document.createElement("p");
+        p.className = "qr-url";
+        const a = document.createElement("a");
+        a.href = url.href;
+        a.textContent = url.href;
+        a.target = "_blank";
+        a.rel = "noopener";
+        p.append(a);
+        const dl = document.createElement("a");
+        dl.className = "btn btn--principal";
+        dl.textContent = `Télécharger qr-${code}.png`;
+        dl.download = `qr-${code}.png`;
+        dl.href = canvas.toDataURL("image/png");
+        li.append(h2, canvas, p, dl);
+        grille.append(li);
+      });
+      toutBtn.hidden = false;
+    }
+
+    form.addEventListener("submit", (ev) => { ev.preventDefault(); generer(); });
+    toutBtn.addEventListener("click", () => {
+      const liens = Array.from(grille.querySelectorAll("a[download]"));
+      liens.forEach((lien, i) => window.setTimeout(() => lien.click(), i * 400));
+    });
+  })();
+  </script>
+</body>
+</html>

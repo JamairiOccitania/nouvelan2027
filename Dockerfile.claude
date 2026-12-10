@@ -1,0 +1,63 @@
+# Conteneur dédié à l'agent. Il ne fait PAS tourner l'app :
+# il contient l'agent, git, et un client Docker qui parle au filtre.
+FROM node:22-bookworm-slim
+
+ARG USER=node
+
+# UID/GID de l'utilisateur de l'hôte (macOS : 501/20 ; Linux : souvent 1000/1000).
+# installer.sh écrit UID et GID dans le .env du projet.
+ARG UID=1000
+ARG GID=1000
+
+ENV CLAUDE_CONFIG_DIR=/home/${USER}/.claude \
+    NPM_CONFIG_UPDATE_NOTIFIER=false
+
+# Garder cette liste serrée : chaque outil ajouté élargit la surface d'action de l'agent.
+# ripgrep et jq sont utilisés en interne par l'agent, ne pas les retirer.
+# Pas de postgresql-client : l'agent n'a pas d'accès réseau à PostgreSQL.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates \
+      curl \
+      git \
+      gnupg \
+      jq \
+      less \
+      openssh-client \
+      ripgrep \
+    && rm -rf /var/lib/apt/lists/*
+
+# Client Docker SEUL (pas le démon). Il parle au filtre via DOCKER_HOST.
+RUN install -m 0755 -d /etc/apt/keyrings \
+    && curl -fsSL https://download.docker.com/linux/debian/gpg \
+         -o /etc/apt/keyrings/docker.asc \
+    && chmod a+r /etc/apt/keyrings/docker.asc \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] \
+https://download.docker.com/linux/debian bookworm stable" \
+         > /etc/apt/sources.list.d/docker.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends docker-ce-cli docker-compose-plugin \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN npm install -g @anthropic-ai/claude-code
+
+# Alignement de l'UID/GID (idempotent). Le GID de l'hôte peut correspondre à un
+# groupe système de l'image (ex. 20 = « dialout » sous macOS) : on le libère.
+RUN set -eux; \
+    if [ "$(id -u ${USER})" != "${UID}" ] || [ "$(id -g ${USER})" != "${GID}" ]; then \
+      if getent group ${GID} >/dev/null && [ "$(getent group ${GID} | cut -d: -f1)" != "${USER}" ]; then \
+        groupdel "$(getent group ${GID} | cut -d: -f1)"; \
+      fi; \
+      groupmod -g ${GID} ${USER}; \
+      usermod  -u ${UID} -g ${GID} ${USER}; \
+      chown -R ${UID}:${GID} /home/${USER}; \
+    fi
+
+USER ${USER}
+
+# Créés AVANT le montage des volumes nommés : ils héritent de ce propriétaire,
+# sinon l'agent ne peut pas écrire ses identifiants.
+RUN mkdir -p ${CLAUDE_CONFIG_DIR} /home/${USER}/.local/share/claude
+
+WORKDIR /workspace
+
+CMD ["bash"]

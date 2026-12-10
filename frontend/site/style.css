@@ -1,0 +1,783 @@
+/* =========================================================
+   Prépare ta nuit 2026 → 2027 — style BD pastel en forêt
+   ========================================================= */
+
+:root {
+  --encre: #3B3346;
+  --papier: #FFFDF7;
+  --lavande: #A9A3D4;
+  --menthe: #A8DCC8;
+  --rose: #F6B5C0;
+  --framboise: #B8506A;
+  --beurre: #FFF4C9;
+  --peche: #F7B58A;
+  --ciel: #A9CFF0;
+
+  --police-titre: "Bangers", "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif;
+  --police-texte: "Comic Neue", "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif;
+
+  --marge: 1.25rem;          /* 20 px sur téléphone */
+  --ombre-case: 5px 5px 0 var(--encre);
+  --duree: .35s;
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: var(--police-texte);
+  font-weight: 700;
+  font-size: 1.0625rem;      /* 17 px */
+  line-height: 1.45;
+  color: var(--encre);
+  background-color: var(--lavande);
+  background-image: radial-gradient(rgba(255, 255, 255, .28) 1.6px, transparent 2px);
+  background-size: 10px 10px;
+  overflow-x: hidden;
+}
+
+p { margin: 0 0 .75em; }
+p:last-child { margin-bottom: 0; }
+
+[hidden] { display: none !important; }
+
+:focus-visible {
+  outline: 3px solid var(--framboise);
+  outline-offset: 3px;
+}
+
+.visuellement-cache {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* ---------- Mise en page générale ---------- */
+
+.app {
+  width: 100%;
+  max-width: 35rem;          /* 560 px */
+  margin: 0 auto;
+  padding: max(var(--marge), env(safe-area-inset-top)) var(--marge) calc(2.5rem + env(safe-area-inset-bottom));
+  min-height: 100dvh;
+}
+
+.ecran {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  animation: entree var(--duree) ease-out both;
+}
+
+.ecran--centre { align-items: stretch; text-align: center; }
+
+@keyframes entree {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---------- Typographie ---------- */
+
+.titre-principal {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 400;
+  font-size: clamp(2.5rem, 10vw, 4.5rem);
+  line-height: 1;
+  letter-spacing: .02em;
+  color: var(--papier);
+  text-shadow:
+    -3px -3px 0 var(--encre), 3px -3px 0 var(--encre),
+    -3px 3px 0 var(--encre), 3px 3px 0 var(--encre),
+    0 -3px 0 var(--encre), 0 3px 0 var(--encre),
+    -3px 0 0 var(--encre), 3px 0 0 var(--encre),
+    6px 6px 0 var(--encre);
+  overflow-wrap: anywhere;
+}
+.titre-principal:focus { outline: none; }
+
+.sous-titre {
+  margin: -.5rem 0 0;
+  font-family: var(--police-titre);
+  font-size: clamp(1.75rem, 7vw, 2.5rem);
+  letter-spacing: .05em;
+  color: var(--encre);
+}
+
+.titre-enigme {
+  margin: 0 0 .5rem;
+  font-family: var(--police-titre);
+  font-weight: 400;
+  font-size: 2.125rem;       /* 34 px */
+  line-height: 1.05;
+  letter-spacing: .02em;
+}
+.titre-enigme:focus { outline: none; }
+
+.etiquette {
+  display: block;
+  margin: 0 0 .35rem;
+  font-size: .875rem;        /* 14 px */
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+/* ---------- Composants ---------- */
+
+.case {
+  background: var(--papier);
+  border: 4px solid var(--encre);
+  border-radius: 6px;
+  box-shadow: var(--ombre-case);
+  padding: 1.25rem;
+}
+
+.texte-grand { font-size: 1.125rem; }
+.case--menthe { background: var(--menthe); font-size: 1.125rem; }
+
+.cartouche {
+  align-self: center;
+  margin: 0;
+  padding: .3rem .9rem;
+  background: var(--beurre);
+  border: 3px solid var(--encre);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--encre);
+  font-size: .9375rem;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  transform: rotate(-2deg);
+}
+
+.badge {
+  margin: 0;
+  padding: .25rem .75rem;
+  border-radius: 999px;
+  background: var(--encre);
+  color: var(--beurre);
+  font-family: var(--police-titre);
+  font-size: 1.125rem;
+  letter-spacing: .05em;
+  white-space: nowrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: .5rem 1.5rem;
+  font-family: var(--police-titre);
+  font-size: 1.5rem;          /* 24 px */
+  letter-spacing: .04em;
+  line-height: 1.1;
+  color: var(--encre);
+  border: 3px solid var(--encre);
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 var(--encre);
+  cursor: pointer;
+  transition: transform .12s ease, box-shadow .12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn--principal { background: var(--rose); width: 100%; }
+.btn--menthe { background: var(--menthe); }
+.btn--papier { background: var(--papier); }
+.btn:hover,
+.btn:focus-visible { transform: translateY(-2px); box-shadow: 4px 6px 0 var(--encre); }
+.btn:active { transform: translate(4px, 4px); box-shadow: none; }
+
+.lien {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .25rem .5rem;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: var(--encre);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.lien:hover { color: var(--framboise); }
+.ecran--centre .lien { align-self: center; }
+
+.champ {
+  display: block;
+  width: 100%;
+  height: 52px;
+  padding: 0 .9rem;
+  background: #fff;
+  border: 3px solid var(--encre);
+  border-radius: 10px;
+  font-family: var(--police-texte);
+  font-weight: 700;
+  font-size: 1.25rem;         /* 20 px */
+  color: var(--encre);
+  text-transform: uppercase;
+  scroll-margin: 6rem;
+}
+.champ:focus-visible { outline-offset: 2px; }
+.champ.est-faux { border-color: var(--framboise); }
+.champ.tremble { animation: tremble .4s ease; }
+
+@keyframes tremble {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(3px); }
+}
+
+.onomatopee {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-size: clamp(3rem, 14vw, 3.75rem);   /* 48–60 px */
+  line-height: 1;
+  letter-spacing: .03em;
+  color: var(--beurre);
+  -webkit-text-stroke: 2px var(--encre);
+  text-shadow:
+    -3px -3px 0 var(--encre), 3px -3px 0 var(--encre),
+    -3px 3px 0 var(--encre), 3px 3px 0 var(--encre),
+    0 -3px 0 var(--encre), 0 3px 0 var(--encre),
+    -3px 0 0 var(--encre), 3px 0 0 var(--encre),
+    6px 6px 0 var(--encre);
+  transform: rotate(-8deg);
+}
+.onomatopee--statique { align-self: center; animation: pop .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+
+/* Célébration : onomatopée + petite phrase, en grand par-dessus l'énigme */
+.celebration {
+  position: fixed;
+  top: 42%;
+  left: 50%;
+  z-index: 30;
+  width: min(92vw, 32rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  text-align: center;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: celebration var(--duree-celebration, 1.5s) ease both;
+}
+.celebration .onomatopee { font-size: clamp(3.75rem, 20vw, 7rem); white-space: nowrap; }
+.celebration__phrase {
+  margin: 0;
+  padding: .6rem 1.25rem;
+  background: var(--papier);
+  border: 3px solid var(--encre);
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 var(--encre);
+  font-size: clamp(1.25rem, 5vw, 1.5rem);
+  line-height: 1.3;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+
+@keyframes pop {
+  from { transform: rotate(-8deg) scale(.2); opacity: 0; }
+  to   { transform: rotate(-8deg) scale(1); opacity: 1; }
+}
+@keyframes celebration {
+  0%   { transform: translate(-50%, -50%) scale(.3); opacity: 0; }
+  18%  { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+  30%  { transform: translate(-50%, -50%) scale(1); }
+  82%  { opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.03); opacity: 0; }
+}
+
+/* ---------- En-tête des énigmes ---------- */
+
+.entete {
+  margin-bottom: 1.25rem;
+  animation: entree var(--duree) ease-out both;
+}
+.entete__ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .75rem;
+}
+.entete__titre {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-size: 1.75rem;
+  line-height: 1;
+  letter-spacing: .03em;
+  color: var(--papier);
+  text-shadow: -2px -2px 0 var(--encre), 2px -2px 0 var(--encre), -2px 2px 0 var(--encre), 2px 2px 0 var(--encre), 3px 3px 0 var(--encre);
+}
+
+.progression {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .5rem;
+}
+.progression__seg {
+  height: 14px;
+  background: var(--papier);
+  border: 3px solid var(--encre);
+  border-radius: 999px;
+  position: relative;
+  overflow: hidden;
+}
+.progression__seg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--menthe);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .6s ease;
+}
+.progression__seg.est-plein::after { transform: scaleX(1); }
+
+/* ---------- Énigmes : structure ---------- */
+
+.ecran--enigme {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.enigme__corps { display: grid; gap: 1.25rem; min-width: 0; }
+
+.reponse { display: grid; gap: .75rem; margin-top: 1rem; }
+
+.erreur {
+  min-height: 0;
+  margin: 0;
+  color: var(--framboise);
+}
+.erreur:empty { display: none; }
+
+.aides {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .25rem;
+  margin-top: .5rem;
+}
+.aides .btn { width: 100%; font-size: 1.25rem; background: var(--beurre); }
+
+.indice {
+  width: 100%;
+  margin: .25rem 0;
+  padding: .85rem 1rem;
+  background: var(--beurre);
+  border: 3px dashed var(--encre);
+  border-radius: 10px;
+  animation: entree .25s ease-out both;
+}
+
+
+/* Énigme 1 : cadenas */
+.code { margin: 0; padding: 0; border: 0; min-width: 0; }
+.code > legend { padding: 0; margin-bottom: .5rem; }
+.code__cases {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+}
+.code__case { display: flex; flex-direction: column; align-items: center; }
+.code__case .etiquette { margin-bottom: .3rem; }
+.champ--chiffre {
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  text-align: center;
+  font-family: var(--police-titre);
+  font-size: 2.5rem;
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--encre);
+  caret-color: var(--framboise);
+}
+/* ---------- L'illustration et ses cadrages ---------- */
+
+.case--image {
+  padding: 0;
+  overflow: hidden;
+  width: 100%;
+  max-width: 35rem;            /* 560 px maximum */
+  margin-inline: auto;
+}
+
+/* Un cadrage = une zone de l'image d'origine (1152 × 864), au format 4:3 */
+.cadrage {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: var(--lavande);
+  background-image: url("img/accueil.jpg");
+  background-repeat: no-repeat;
+  container-type: inline-size;  /* pour dimensionner l'ardoise selon la largeur de l'image */
+  color: inherit;
+  font: inherit;
+}
+.cadrage--entier { background-size: 100% auto; background-position: 0 0; }
+.cadrage--bar    { background-size: 288% auto; background-position: 100% 53.2%; }
+.cadrage--poele  { background-size: 288% auto; background-position: 53.2% 63.8%; }
+.cadrage--ciel   { background-size: 288% auto; background-position: 50.5% 0%; }
+.cadrage--terne  { filter: saturate(.6); }
+
+/* Image absente : fond lavande à points et message discret */
+.image-absente .cadrage {
+  background-image: radial-gradient(rgba(255, 255, 255, .35) 1.6px, transparent 2px);
+  background-size: 10px 10px;
+  background-position: 0 0;
+}
+.image-absente .cadrage::after {
+  content: "Illustration indisponible";
+  position: absolute;
+  left: 50%;
+  bottom: .75rem;
+  transform: translateX(-50%);
+  padding: .2rem .6rem;
+  border-radius: 999px;
+  background: rgba(255, 253, 247, .85);
+  font-size: .9375rem;
+  white-space: nowrap;
+}
+.image-absente .pastille-zoom { display: none; }
+
+/* Énigme 1 : image cliquable pour zoomer */
+.cadrage--zoomable { cursor: zoom-in; }
+.cadrage--zoomable:focus-visible { outline-offset: -6px; }
+.pastille-zoom {
+  position: absolute;
+  right: .6rem;
+  bottom: .6rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .3rem .7rem;
+  background: var(--papier);
+  border: 2px solid var(--encre);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--encre);
+  font-size: .9375rem;
+  line-height: 1.2;
+}
+.pastille-zoom svg { width: 1.1rem; height: 1.1rem; flex: none; }
+
+.zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(59, 51, 70, .9);
+}
+.zoom__defilement {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  padding: calc(4.5rem + env(safe-area-inset-top)) .5rem 1rem;
+  touch-action: pinch-zoom pan-x pan-y;
+}
+.zoom__image {
+  display: block;
+  width: 100%;
+  max-width: 1152px;
+  height: auto;
+  border: 3px solid var(--papier);
+  border-radius: 6px;
+}
+.zoom__fermer {
+  position: fixed;
+  z-index: 41;
+  top: calc(.75rem + env(safe-area-inset-top));
+  right: .75rem;
+}
+.zoom-ouvert body { overflow: hidden; }
+
+/* Énigme 2 : l'ardoise posée sur le cadrage du bar */
+.ardoise {
+  position: absolute;
+  left: 4%;
+  top: 5%;
+  max-width: 58%;
+  padding: .35em .7em .45em;
+  background: #34313C;
+  border: 5px solid #B89C84;
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, .35);
+  color: #fff;
+  text-align: center;
+  transform: rotate(-4deg);
+}
+.ardoise__titre {
+  margin: 0 0 .15em;
+  font-size: clamp(.75rem, 3.2cqw, .9375rem);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  opacity: .85;
+}
+.ardoise__message {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-size: clamp(1.25rem, 7.5cqw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: .12em;
+  color: #fff;
+  text-shadow: 0 0 1px rgba(255, 255, 255, .7), 0 0 6px rgba(255, 255, 255, .25);   /* effet craie */
+}
+.ardoise__message span { display: inline-block; white-space: nowrap; }
+
+/* Énigme 3 : la plaque codée posée devant le poêle */
+.plaque {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .3rem;
+  padding: .4rem;
+  background: var(--papier);
+  border: 3px solid var(--encre);
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 var(--encre);
+}
+.tuile {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  background: #fff;
+  border: 2px solid var(--encre);
+  border-radius: 7px;
+  font-family: var(--police-titre);
+  font-size: 1.375rem;
+}
+.tuile svg { width: 36px; height: 36px; }
+.tuile--espace { width: 18px; background: transparent; border-style: dashed; border-color: rgba(59, 51, 70, .35); }
+.mot { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem; }
+
+.alphabet {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  background: var(--beurre);
+  border: 4px solid var(--encre);
+  border-radius: 6px;
+  box-shadow: var(--ombre-case);
+}
+.alphabet__liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
+  gap: .4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.alphabet__item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  padding: .25rem;
+  background: var(--papier);
+  border: 2px solid var(--encre);
+  border-radius: 8px;
+  font-family: var(--police-titre);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.alphabet__item svg { width: 34px; height: 34px; flex: none; }
+
+/* Les étoiles cliquables posées sur le ciel */
+.etoile {
+  position: absolute;
+  width: 3.25rem;              /* 52 px : cible tactile ≥ 48 px */
+  height: 3.25rem;
+  margin: 0;
+  padding: .35rem;
+  background: radial-gradient(circle, rgba(255, 244, 201, .55) 0, rgba(255, 244, 201, 0) 70%);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 6px rgba(255, 244, 201, .95)) drop-shadow(0 0 14px rgba(255, 244, 201, .6));
+  animation: scintille-etoile var(--rythme, 2.4s) ease-in-out var(--decalage, 0s) infinite alternate;
+  -webkit-tap-highlight-color: transparent;
+}
+.etoile svg { display: block; width: 100%; height: 100%; }
+.etoile:focus-visible { outline-offset: 0; }
+.etoile:disabled { cursor: default; }
+.etoile.est-choisie { z-index: 2; animation: etoile-choisie .7s cubic-bezier(.3, 1.5, .5, 1) forwards; }
+@keyframes scintille-etoile {
+  from { transform: translate(-50%, -50%) scale(.88); opacity: .8; }
+  to   { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+}
+@keyframes etoile-choisie {
+  to { transform: translate(-50%, -50%) scale(2.4) rotate(20deg); opacity: 1; }
+}
+
+/* Accueil et écran « Non » */
+.bienvenue {
+  margin: .5rem 0 -.25rem;
+  font-family: var(--police-titre);
+  font-weight: 400;
+  font-size: 2.25rem;          /* 36 px */
+  line-height: 1.1;
+  letter-spacing: .03em;
+  color: var(--papier);
+  text-shadow:
+    -2px -2px 0 var(--encre), 2px -2px 0 var(--encre),
+    -2px 2px 0 var(--encre), 2px 2px 0 var(--encre),
+    0 -2px 0 var(--encre), 0 2px 0 var(--encre),
+    -2px 0 0 var(--encre), 2px 0 0 var(--encre),
+    4px 4px 0 var(--encre);
+  overflow-wrap: break-word;
+}
+.rsvp__boutons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .75rem;
+  margin-top: 1rem;
+}
+.rsvp__boutons .btn { width: 100%; min-width: 0; }
+.oh-non {
+  margin: 0 0 .5rem;
+  font-family: var(--police-titre);
+  font-weight: 400;
+  font-size: 2.75rem;
+  line-height: 1;
+  letter-spacing: .03em;
+  color: var(--framboise);
+}
+.oh-non:focus { outline: none; }
+.case--menthe .btn { margin-top: 1rem; }
+
+/* Final */
+.case--mission { text-align: left; }
+.mission__titre {
+  margin: .25rem 0 .5rem;
+  font-family: var(--police-titre);
+  font-weight: 400;
+  font-size: clamp(2rem, 8vw, 2.5rem);
+  line-height: 1.05;
+  letter-spacing: .03em;
+  color: var(--framboise);
+}
+.mission__liste { margin: 0; padding: 0; list-style: none; }
+.mission__ligne {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  padding: .65rem 0;
+  font-size: clamp(1.3125rem, 1.25rem + .25vw, 1.375rem);   /* 21–22 px */
+  line-height: 1.3;
+  border-bottom: 2px dotted #CFCBEA;                         /* lavande clair */
+}
+.mission__ligne:last-child { border-bottom: 0; padding-bottom: 0; }
+.mission__pastille { flex: none; width: 1.3em; height: 1.3em; }   /* = une ligne de texte */
+.mission__texte { min-width: 0; overflow-wrap: break-word; }
+
+/* ---------- Effets : pluie de feuilles et flocons ---------- */
+
+.effets {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+}
+.goutte-effet {
+  position: absolute;
+  top: -50px;
+  width: 30px;
+  height: 30px;
+  animation: tombe var(--d, 2s) linear var(--delai, 0s) both;
+}
+@keyframes tombe {
+  from { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  85%  { opacity: 1; }
+  to   { transform: translate(var(--dx, 20px), 110vh) rotate(var(--r, 360deg)); opacity: 0; }
+}
+
+.voile-fondu {
+  position: absolute;
+  inset: 0;
+  background: var(--menthe);
+  animation: fondu 1.2s ease both;
+}
+@keyframes fondu { 0%, 100% { opacity: 0; } 40% { opacity: .45; } }
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+
+/* Téléphone : < 600 px — valeurs par défaut ci-dessus */
+@media (max-width: 380px) {
+  .titre-enigme { font-size: 1.875rem; }
+  .code__cases { gap: .6rem; }
+}
+
+/* Tablette : 600 à 1023 px */
+@media (min-width: 600px) {
+  .app { padding-top: 2.5rem; }
+  .titre-enigme { font-size: 2.5rem; }
+  .entete__titre { font-size: 2rem; }
+  .case { padding: 1.5rem; }
+  .case--image { padding: 0; }
+  .btn--principal { width: auto; min-width: 16rem; align-self: center; justify-self: center; }
+  .ecran--centre .btn--principal { align-self: center; }
+  .aides .btn { width: auto; }
+  .bienvenue { font-size: 2.5rem; }
+}
+
+/* Ordinateur : ≥ 1024 px — deux colonnes pour les énigmes */
+@media (min-width: 1024px) {
+  .app { max-width: 68.75rem; }   /* 1100 px */
+  .ecran--centre { width: 100%; max-width: 40rem; margin-inline: auto; }
+  .entete { max-width: 100%; }
+  .ecran--enigme {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2rem;
+  }
+  .enigme__illus { position: sticky; top: 1.5rem; }
+  .reponse .btn--principal { justify-self: start; }
+}
+
+/* ---------- Mouvement réduit ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .ecran, .entete, .indice { animation: fondu-entree .3s ease both !important; }
+  .celebration { animation: fondu-flash var(--duree-celebration, 1.5s) ease both !important; }
+  .voile-fondu { animation: fondu 1.5s ease both !important; }
+  .btn:hover, .btn:focus-visible, .btn:active { transform: none; }
+}
+@keyframes fondu-entree { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fondu-flash { 0%, 100% { opacity: 0; } 25%, 75% { opacity: 1; } }

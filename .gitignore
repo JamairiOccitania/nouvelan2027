@@ -1,0 +1,11 @@
+.env
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+
+# Instructions locales de l agent Claude Code, propres a chaque poste
+CLAUDE.local.md
+
+# Build du front
+frontend/dist/
