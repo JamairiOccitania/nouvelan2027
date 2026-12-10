@@ -72,11 +72,14 @@ restent dans le volume). Déployer **un projet à la fois** (4 Go de RAM au tota
 
 ## Sauvegarde des réponses
 
-Crontab de l'utilisateur `debian` (`crontab -e`) ; `<distant>` = la cible rclone déjà utilisée par l'infra :
+Crontab de l'utilisateur `debian` (`crontab -e`), à 03:15 comme les bases, **rétention 14 jours** ;
+`<distant>` = la cible rclone déjà utilisée par l'infra :
 
 ```cron
-15 3 * * * mkdir -p -m 700 /srv/backups/nouvelan2027-fichiers && docker cp nouvelan2027-api-1:/donnees/reponses.json /srv/backups/nouvelan2027-fichiers/reponses-$(date +\%F).json && rclone copy /srv/backups/nouvelan2027-fichiers <distant>:nouvelan2027-fichiers
+15 3 * * * mkdir -p -m 700 /srv/backups/nouvelan2027-fichiers && docker cp nouvelan2027-api-1:/donnees/reponses.json /srv/backups/nouvelan2027-fichiers/reponses-$(date +\%F).json && find /srv/backups/nouvelan2027-fichiers -name 'reponses-*.json' -mtime +14 -delete && rclone copy /srv/backups/nouvelan2027-fichiers <distant>:nouvelan2027-fichiers
 ```
+
+`rclone copy` ne supprime rien côté distant : la rétention ne s'applique qu'aux copies locales.
 
 Restauration (à tester une fois) :
 

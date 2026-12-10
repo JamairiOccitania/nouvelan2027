@@ -1,9 +1,8 @@
-# Template d'un projet web : un backend API + un front statique.
-# Même fichier en dev et en prod :
-#   - prod : `docker compose up -d --build` (TRAEFIK_ENTRYPOINT par défaut = websecure, TLS géré par Traefik)
-#   - dev  : .env avec COMPOSE_FILE=docker-compose.yml:docker-compose.dev.yml et TRAEFIK_ENTRYPOINT=web
-# Routage : https://${DOMAIN}/api/* -> api ; tout le reste -> front (le chemin le plus long gagne).
-# Le certificat Let's Encrypt est demandé au niveau de l'entrypoint `websecure` (voir infra/traefik/traefik.yml).
+# DÉVELOPPEMENT uniquement (sur le Mac), avec la surcharge docker-compose.dev.yml :
+#   .env avec COMPOSE_FILE=docker-compose.yml:docker-compose.dev.yml et TRAEFIK_ENTRYPOINT=web
+# En dev, le service `front` exécute frontend/outils/serveur-dev.js, qui sert le site ET l'API (/api/).
+# La PRODUCTION n'utilise pas ce fichier : voir deploy/vps/ (docker-compose.yml, Makefile, README),
+# conformément aux conventions du VPS multi-projets.
 # Le réseau `default` (privé au projet) sert à l'agent Claude Code conteneurisé (agent-kit/).
 name: ${PROJECT:?définir PROJECT dans .env}
 
