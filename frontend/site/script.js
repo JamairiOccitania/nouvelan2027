@@ -12,6 +12,7 @@ const CONFIG = {
     "marco":             { noms: "Marco",                vous: false, motCode: "[MOT]", aApporter: ["[LIGNE 1]", "[LIGNE 2]"] },
     "sandrine-stephane": { noms: "Sandrine et Stéphane", vous: true,  motCode: "[MOT]", aApporter: ["[LIGNE 1]", "[LIGNE 2]"] },
     "elsa-emma":         { noms: "Elsa et Emma",         vous: true,  motCode: "[MOT]", aApporter: ["[LIGNE 1]", "[LIGNE 2]"] },
+    "oceane":            { noms: "Océane",               vous: false, motCode: "BELLA", aApporter: ["Ton sourire", "Ta bonne humeur", "Je t'aime"] },
   },
 };
 
