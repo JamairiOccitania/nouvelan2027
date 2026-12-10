@@ -9,3 +9,6 @@ CLAUDE.local.md
 
 # Build du front
 frontend/dist/
+
+# Données de dev de l'API (réponses des invités)
+frontend/api/donnees/

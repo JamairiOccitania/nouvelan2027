@@ -2,6 +2,9 @@
 .env.*
 !.env.example
 !.env.dev.example
+**/.env
 .git
+.github
+tmp
 **/node_modules
 **/__pycache__

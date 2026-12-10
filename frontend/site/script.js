@@ -86,7 +86,7 @@ Object.entries(CONFIG.invites).forEach(([code, invite]) => {
 
   /* ---------- Sauvegarde (localStorage, par code invité) ---------- */
   const CLE = "prepare-ta-nuit-2027:" + (invite ? code : "_generique");
-  const etatVide = () => ({ ecran: "accueil", reponse: null, resolues: {}, essais: {}, revelees: {} });
+  const etatVide = () => ({ ecran: "accueil", reponse: null, resolues: {}, essais: {}, revelees: {}, etapeEnvoyee: null });
   const objet = (v) => (v && typeof v === "object" ? v : {});
 
   function charger() {
@@ -100,6 +100,7 @@ Object.entries(CONFIG.invites).forEach(([code, invite]) => {
         resolues: objet(e.resolues),
         essais: objet(e.essais),
         revelees: objet(e.revelees),
+        etapeEnvoyee: typeof e.etapeEnvoyee === "string" ? e.etapeEnvoyee : null,
       };
     } catch (err) {
       return etatVide();
@@ -404,6 +405,7 @@ Object.entries(CONFIG.invites).forEach(([code, invite]) => {
     mettreAJourProgression();
     etat.ecran = nom;
     sauver();
+    signalerEtape(nom);
 
     window.scrollTo(0, 0);
     if (focus) {
@@ -423,23 +425,36 @@ Object.entries(CONFIG.invites).forEach(([code, invite]) => {
   }
 
   /* =========================================================
-     Réponse oui/non (Netlify Forms)
+     Envoi à l'API du site : réponse oui/non et avancement
+     (pour la page d'organisation). Un échec ne bloque jamais le jeu.
      ========================================================= */
-  function envoyerReponse(reponse) {
-    const corps = new URLSearchParams({ "form-name": "rsvp", invite: code || "(sans code)", reponse });
+  function envoyerApi(chemin, donnees) {
     try {
-      window.fetch("/", {
+      return window.fetch(`/api/${chemin}`, {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: corps.toString(),
-      }).catch(() => { /* hors ligne ou hors Netlify : le jeu continue */ });
-    } catch (err) { /* idem */ }
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign({ invite: invite ? code : "" }, donnees)),
+        keepalive: true,
+      }).then((r) => r.ok, () => false);
+    } catch (err) {
+      return Promise.resolve(false);
+    }
+  }
+
+  // Étapes signalées à l'organisateur ; on n'envoie que si l'invité va plus loin que la dernière fois
+  const ETAPES_SUIVIES = ["e1", "e2", "e3", "etoiles", "final"];
+  function signalerEtape(nom) {
+    const rang = ETAPES_SUIVIES.indexOf(nom);
+    if (rang < 0 || rang <= ETAPES_SUIVIES.indexOf(etat.etapeEnvoyee)) return;
+    envoyerApi("progression", { etape: nom }).then((ok) => {
+      if (ok && rang > ETAPES_SUIVIES.indexOf(etat.etapeEnvoyee)) { etat.etapeEnvoyee = nom; sauver(); }
+    });
   }
 
   function repondre(reponse) {
     etat.reponse = reponse;
     sauver();
-    envoyerReponse(reponse);
+    envoyerApi("reponse", { reponse });
     if (reponse === "oui") reprendreJeu();
     else allerA("non");
   }

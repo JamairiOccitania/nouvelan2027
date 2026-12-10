@@ -1,0 +1,95 @@
+# Déploiement continu vers le VPS multi-projets (voir deploy/vps/README.md).
+# 1. Contrôles sans aucun secret : vérifications du site, construction et sonde de l'image.
+# 2. Si tout passe : rsync vers /srv/nouvelan2027, puis `make vps-deploy` sur le VPS, puis sonde HTTPS.
+name: Déploiement
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploiement-production
+  cancel-in-progress: false   # un déploiement n'est jamais interrompu
+
+jobs:
+  controles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Vérifications du site (CONFIG, énigmes, Netlify Forms, cadrages…)
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Construction des images de production
+        run: |
+          docker build -f deploy/vps/Dockerfile -t nouvelan2027-web:ci .
+          docker build -f deploy/vps/Dockerfile.api -t nouvelan2027-api:ci .
+
+      - name: Sonde des images (web + api ensemble)
+        env:
+          JETON: jeton-de-ci-0123456789abcdef
+        run: |
+          docker network create essai
+          docker run -d --name essai-api --network essai --network-alias api -e ADMIN_TOKEN="$JETON" nouvelan2027-api:ci
+          for i in $(seq 1 15); do [ "$(docker inspect -f '{{.State.Health.Status}}' essai-api)" = healthy ] && break; sleep 1; done
+          docker run -d --name essai-web --network essai -p 8080:80 nouvelan2027-web:ci
+          for i in $(seq 1 10); do curl -fsS http://127.0.0.1:8080/sante && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8080/ | grep -q "Prépare ta nuit"
+          curl -fsS -o /dev/null http://127.0.0.1:8080/img/accueil.jpg
+          curl -fsS -o /dev/null http://127.0.0.1:8080/organisation.html
+          curl -fsS http://127.0.0.1:8080/api/sante
+          curl -fsS -H 'Content-Type: application/json' -d '{"invite":"","reponse":"oui"}' http://127.0.0.1:8080/api/reponse
+          [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/orga)" = 401 ]
+          curl -fsS -H "Authorization: Bearer $JETON" http://127.0.0.1:8080/api/orga | grep -q '"sansCode"'
+          docker rm -f essai-web essai-api && docker network rm essai
+
+  deploiement:
+    needs: controles
+    runs-on: ubuntu-latest
+    environment: production     # peut exiger une validation manuelle (réglages GitHub)
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER || 'debian' }}
+      DEPLOY_DOMAIN: ${{ vars.DEPLOY_DOMAIN }}
+      CIBLE: /srv/nouvelan2027
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clé SSH dédiée
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Envoi du code (rsync)
+        # Les chemins exclus sont aussi protégés de --delete (dont deploy/vps/.env créé à la main sur le VPS).
+        run: |
+          rsync -az --delete \
+            --include='.env.exemple' \
+            --exclude='.git/' --exclude='.github/' \
+            --exclude='.env' --exclude='.env.*' \
+            --exclude='node_modules/' --exclude='frontend/dist/' --exclude='frontend/api/donnees/' \
+            --exclude='tmp/' --exclude='CLAUDE.local.md' \
+            -e "ssh -o StrictHostKeyChecking=yes -o BatchMode=yes" \
+            ./ "$DEPLOY_USER@$DEPLOY_HOST:$CIBLE/"
+
+      - name: make vps-deploy sur le VPS
+        run: ssh -o StrictHostKeyChecking=yes -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" "cd $CIBLE/deploy/vps && make vps-deploy"
+
+      - name: Sonde HTTPS
+        if: env.DEPLOY_DOMAIN != ''
+        run: curl -fsS --retry 6 --retry-delay 5 --retry-all-errors "https://$DEPLOY_DOMAIN/sante"

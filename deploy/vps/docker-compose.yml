@@ -1,0 +1,70 @@
+# Production sur le VPS multi-projets (Traefik et PostgreSQL partagés dans /srv/infra).
+# À lancer depuis deploy/vps/ via le Makefile (make vps-deploy) : Compose lit deploy/vps/.env.
+# Budget mémoire du projet : 32 Mo (web) + 96 Mo (api) = 128 Mo. Aucune base de données.
+name: ${PROJECT:?définir PROJECT dans deploy/vps/.env}
+
+x-journaux: &journaux
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  # Point d'entrée unique : sert le site et relaie /api/ vers le service api
+  web:
+    image: ${PROJECT}-web:local
+    build:
+      context: ../..
+      dockerfile: deploy/vps/Dockerfile
+    restart: unless-stopped
+    expose:
+      - "80"
+    networks: [default, proxy]
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 32m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/sante || exit 1"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    logging: *journaux
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.${PROJECT}.rule=Host(`${DOMAIN:?définir DOMAIN dans deploy/vps/.env}`)
+      - traefik.http.routers.${PROJECT}.entrypoints=websecure
+      - traefik.http.services.${PROJECT}.loadbalancer.server.port=80
+
+  # Enregistre les réponses oui/non et l'avancement ; sert la page d'organisation (/api/orga)
+  api:
+    image: ${PROJECT}-api:local
+    build:
+      context: ../..
+      dockerfile: deploy/vps/Dockerfile.api
+    restart: unless-stopped
+    expose:
+      - "3000"
+    networks: [default]
+    environment:
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?définir ADMIN_TOKEN dans deploy/vps/.env}
+    volumes:
+      - donnees:/donnees
+    mem_limit: 96m
+    stop_grace_period: 10s
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/sante || exit 1"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    logging: *journaux
+
+volumes:
+  donnees:
+
+networks:
+  proxy:
+    external: true

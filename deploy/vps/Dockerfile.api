@@ -1,0 +1,23 @@
+# Service d'enregistrement des réponses (Node sans dépendance).
+# Contexte de construction : la racine du dépôt (voir deploy/vps/docker-compose.yml).
+FROM node:22-alpine
+
+ENV NODE_ENV=production \
+    PORT=3000 \
+    DATA_DIR=/donnees \
+    CONFIG_SCRIPT=/app/site/script.js
+
+WORKDIR /app
+# Le service lit le CONFIG (codes invités, noms, listes « à apporter ») dans le script du site
+COPY frontend/api/serveur.js ./api/serveur.js
+COPY frontend/site/script.js ./site/script.js
+
+# Dossier des données (volume nommé) : appartient à l'utilisateur non privilégié « node »
+RUN mkdir -p /donnees && chown node:node /donnees
+USER node
+
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1:3000/api/sante || exit 1
+
+CMD ["node", "--max-old-space-size=48", "api/serveur.js"]

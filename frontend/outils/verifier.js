@@ -74,11 +74,10 @@ test("cadrages : background-size/position cohérents avec les zones de l'image",
     assert.ok(Math.abs(px - Number(regle[1])) < 0.2 && Math.abs(py - Number(regle[2])) < 0.2, `${nom} : attendu ${px.toFixed(1)}% ${py.toFixed(1)}%`);
   }
 });
-test("Netlify Forms : formulaire rsvp statique et envoi urlencoded", () => {
-  assert.ok(/<form name="rsvp"[^>]*data-netlify="true"/.test(html));
-  assert.ok(/name="form-name" value="rsvp"/.test(html));
-  for (const champ of ["invite", "reponse"]) assert.ok(html.includes(`name="${champ}"`));
-  assert.ok(/application\/x-www-form-urlencoded/.test(js));
+test("le jeu envoie réponse et avancement à /api (chemin relatif, JSON)", () => {
+  assert.ok(!/data-netlify|formspree/i.test(html + js), "plus de Netlify Forms ni Formspree");
+  assert.ok(/fetch\(`\/api\/\$\{chemin\}`/.test(js));
+  assert.ok(/envoyerApi\("reponse"/.test(js) && /envoyerApi\("progression"/.test(js));
 });
 test("les #id utilisés par script.js existent dans index.html", () => {
   const ids = new Set([...js.matchAll(/\$\("#([\w-]+)/g)].map((m) => m[1]));
@@ -90,4 +89,87 @@ test("aucun innerHTML alimenté par des données invité", () => {
   const lignes = js.split("\n").filter((l) => l.includes("innerHTML"));
   for (const l of lignes) assert.ok(!/invite|noms|aApporter|motCoffre/.test(l), l.trim());
 });
-console.log(`\n${ok} vérifications OK`);
+test("page d'organisation : non indexée, sans innerHTML", () => {
+  const orga = lire("organisation.html");
+  assert.ok(/<meta name="robots" content="noindex/.test(orga));
+  assert.ok(!/innerHTML/.test(orga));
+  assert.ok(/Authorization: `Bearer \$\{jeton\}`/.test(orga));
+});
+
+/* ---------- API : réponses, avancement, page d'organisation ---------- */
+(async () => {
+  const http = require("http");
+  const os = require("os");
+  const { creerGestionnaire } = require("../api/serveur.js");
+  const dossierDonnees = fs.mkdtempSync(path.join(os.tmpdir(), "api-test-"));
+  const JETON = "jeton-de-test-0123456789";
+  const demarrer = () => {
+    const gerer = creerGestionnaire({ dossierDonnees, cheminConfig: path.join(dossier, "script.js"), jeton: JETON });
+    const s = http.createServer(async (req, res) => { if (!(await gerer(req, res))) { res.writeHead(404); res.end(); } });
+    return new Promise((ok) => s.listen(0, "127.0.0.1", () => ok(s)));
+  };
+  const appel = (s, methode, chemin, corps, entetes = {}) => new Promise((ok, ko) => {
+    const donnees = corps === undefined ? null : (typeof corps === "string" ? corps : JSON.stringify(corps));
+    const req = http.request({ host: "127.0.0.1", port: s.address().port, method: methode, path: chemin,
+      headers: Object.assign(donnees ? { "Content-Type": "application/json" } : {}, entetes) }, (res) => {
+      let b = ""; res.on("data", (c) => (b += c)); res.on("end", () => ok({ statut: res.statusCode, json: b ? JSON.parse(b) : null }));
+    });
+    req.on("error", ko);
+    if (donnees) req.write(donnees);
+    req.end();
+  });
+  const testA = async (nom, fn) => { await fn(); ok++; console.log("ok  -", nom); };
+
+  try {
+    let s = await demarrer();
+    const code = Object.keys(CONFIG.invites)[0];
+    const auth = { Authorization: `Bearer ${JETON}` };
+
+    await testA("API : santé", async () => assert.strictEqual((await appel(s, "GET", "/api/sante")).statut, 200));
+    await testA("API : réponses refusées si invalides", async () => {
+      assert.strictEqual((await appel(s, "POST", "/api/reponse", { invite: "inconnu", reponse: "oui" })).statut, 400);
+      assert.strictEqual((await appel(s, "POST", "/api/reponse", { invite: code, reponse: "peut-être" })).statut, 400);
+      assert.strictEqual((await appel(s, "GET", "/api/reponse")).statut, 405);
+      assert.strictEqual((await appel(s, "POST", "/api/reponse", "x".repeat(5000))).statut, 413);
+      assert.strictEqual((await appel(s, "POST", "/api/reponse", "pas du json")).statut, 400);
+      const r = await appel(s, "POST", "/api/reponse", "invite=a", { "Content-Type": "application/x-www-form-urlencoded" });
+      assert.strictEqual(r.statut, 415);
+    });
+    await testA("API : réponse et avancement enregistrés (on garde l'étape la plus avancée)", async () => {
+      assert.strictEqual((await appel(s, "POST", "/api/reponse", { invite: code, reponse: "non" })).statut, 200);
+      assert.strictEqual((await appel(s, "POST", "/api/reponse", { invite: code, reponse: "oui" })).statut, 200);
+      for (const etape of ["e1", "e3", "e2", "final"]) {
+        assert.strictEqual((await appel(s, "POST", "/api/progression", { invite: code, etape })).statut, 200);
+      }
+      assert.strictEqual((await appel(s, "POST", "/api/reponse", { invite: "", reponse: "oui" })).statut, 200);  // sans code
+    });
+    await testA("API : page d'organisation protégée par le code d'accès", async () => {
+      assert.strictEqual((await appel(s, "GET", "/api/orga")).statut, 401);
+      assert.strictEqual((await appel(s, "GET", "/api/orga", undefined, { Authorization: "Bearer faux" })).statut, 401);
+      const r = await appel(s, "GET", "/api/orga", undefined, auth);
+      assert.strictEqual(r.statut, 200);
+      const g = r.json.invites.find((i) => i.code === code);
+      assert.strictEqual(g.reponse, "oui");
+      assert.strictEqual(g.historique.length, 2);
+      assert.strictEqual(g.etape, "final");
+      assert.ok(g.finiLe && g.noms === CONFIG.invites[code].noms && g.aApporter.length >= 1);
+      assert.strictEqual(r.json.invites.length, Object.keys(CONFIG.invites).length);
+      assert.ok(r.json.sansCode && r.json.sansCode.reponse === "oui");
+    });
+    await testA("API : les données survivent à un redémarrage", async () => {
+      await new Promise((f) => s.close(f));
+      s = await demarrer();
+      const r = await appel(s, "GET", "/api/orga", undefined, auth);
+      assert.strictEqual(r.json.invites.find((i) => i.code === code).reponse, "oui");
+    });
+    await testA("API : trop d'essais ratés → 429", async () => {
+      let dernier;
+      for (let i = 0; i < 25; i++) dernier = await appel(s, "GET", "/api/orga", undefined, { Authorization: `Bearer faux${i}` });
+      assert.strictEqual(dernier.statut, 429);
+    });
+    await new Promise((f) => s.close(f));
+  } finally {
+    fs.rmSync(dossierDonnees, { recursive: true, force: true });
+  }
+  console.log(`\n${ok} vérifications OK`);
+})().catch((err) => { console.error(err); process.exit(1); });

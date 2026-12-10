@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Organisation — Prépare ta nuit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .orga { max-width: 68.75rem; margin: 0 auto; padding: 1.25rem; display: grid; gap: 1.25rem; }
+    .orga h1 { font-size: clamp(2.25rem, 8vw, 3.5rem); }
+    .orga-acces { display: grid; gap: .75rem; max-width: 28rem; }
+    .orga-acces .btn { width: 100%; }
+    .orga-barre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+    .orga-barre p { margin: 0; }
+    .orga-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .orga-actions .btn { width: auto; min-width: 0; font-size: 1.25rem; }
+    .orga-resume { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+    .orga-resume li { padding: .75rem 1rem; border: 3px solid var(--encre); border-radius: 10px; box-shadow: 3px 3px 0 var(--encre); background: var(--papier); }
+    .orga-resume strong { display: block; font-family: var(--police-titre); font-weight: 400; font-size: 2.25rem; line-height: 1; }
+    .orga-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+    .orga-carte { display: grid; gap: .6rem; align-content: start; }
+    .orga-carte h2 { margin: 0; font-family: var(--police-titre); font-weight: 400; font-size: 1.875rem; line-height: 1.05; letter-spacing: .02em; overflow-wrap: anywhere; }
+    .orga-ligne { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .5rem; margin: 0; }
+    .orga-ligne .etiquette { margin: 0; min-width: 5.5rem; }
+    .pastille { display: inline-block; padding: .1rem .6rem; border: 2px solid var(--encre); border-radius: 999px; font-size: .9375rem; }
+    .pastille--oui { background: var(--menthe); }
+    .pastille--non { background: var(--rose); }
+    .pastille--attente { background: var(--papier); border-style: dashed; }
+    .pastille--fini { background: var(--beurre); }
+    .orga-date { font-size: .9375rem; }
+    .orga-carte ul { margin: 0; padding-left: 1.2rem; }
+    .orga-carte details { font-size: .9375rem; }
+    .orga-carte summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+    .orga-lien { font-size: .9375rem; overflow-wrap: anywhere; }
+    .orga-lien a { color: var(--encre); }
+    .orga-erreur { color: var(--framboise); }
+    .orga-erreur:empty { display: none; }
+  </style>
+</head>
+<body>
+  <main class="orga">
+    <h1 class="titre-principal">Organisation</h1>
+
+    <!-- Accès -->
+    <form class="case orga-acces" id="form-acces">
+      <label class="etiquette" for="code-acces">Code d'accès</label>
+      <input class="champ" id="code-acces" type="password" autocomplete="current-password" required style="text-transform: none">
+      <p class="orga-erreur" id="erreur-acces" role="alert"></p>
+      <button class="btn btn--principal" type="submit">Entrer</button>
+    </form>
+
+    <!-- Tableau de bord -->
+    <section id="tableau" hidden aria-labelledby="titre-tableau">
+      <div class="orga-barre">
+        <h2 class="titre-enigme" id="titre-tableau">Qui vient ?</h2>
+        <div class="orga-actions">
+          <button class="btn btn--menthe" type="button" id="btn-actualiser">Actualiser</button>
+          <button class="lien" type="button" id="btn-sortir">Se déconnecter</button>
+        </div>
+      </div>
+      <p class="orga-date" id="maj" aria-live="polite"></p>
+      <p class="orga-erreur" id="erreur-tableau" role="alert"></p>
+
+      <ul class="orga-resume" id="resume" style="margin-block: 1rem 1.5rem"></ul>
+      <ul class="orga-grille" id="grille"></ul>
+
+      <div id="autres" hidden style="margin-top: 1.5rem">
+        <h2 class="titre-enigme">Autres visites</h2>
+        <ul class="orga-grille" id="grille-autres"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script>
+  (function () {
+    "use strict";
+    const CLE = "prepare-ta-nuit-orga";
+    const $ = (s) => document.querySelector(s);
+    const ETAPES = { e1: "Énigme 1", e2: "Énigme 2", e3: "Énigme 3", etoiles: "Les étoiles", final: "Mission découverte" };
+    const formatDate = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const date = (iso) => (iso ? formatDate.format(new Date(iso)) : "");
+
+    let jeton = "";
+    try { jeton = sessionStorage.getItem(CLE) || ""; } catch (e) { /* stockage indisponible */ }
+
+    function el(balise, classe, texte) {
+      const n = document.createElement(balise);
+      if (classe) n.className = classe;
+      if (texte !== undefined) n.textContent = texte;
+      return n;
+    }
+    function ligne(etiquette, ...contenu) {
+      const p = el("p", "orga-ligne");
+      p.append(el("span", "etiquette", etiquette), ...contenu);
+      return p;
+    }
+
+    function carte(i) {
+      const li = el("li", "case orga-carte");
+      li.append(el("h2", "", i.noms));
+
+      // Réponse oui/non
+      const rep = i.reponse === "oui" ? el("span", "pastille pastille--oui", "Oui, vient")
+        : i.reponse === "non" ? el("span", "pastille pastille--non", "Non, ne vient pas")
+        : el("span", "pastille pastille--attente", "Pas encore répondu");
+      const repLigne = ligne("Réveillon", rep);
+      if (i.reponduLe) repLigne.append(el("span", "orga-date", date(i.reponduLe)));
+      li.append(repLigne);
+
+      // Avancement du jeu
+      const jeu = i.finiLe ? el("span", "pastille pastille--fini", "A vu sa mission")
+        : i.etape ? el("span", "pastille pastille--attente", `En cours : ${ETAPES[i.etape] || i.etape}`)
+        : el("span", "pastille pastille--attente", "Pas commencé");
+      const jeuLigne = ligne("Jeu", jeu);
+      const quand = i.finiLe || i.etapeLe;
+      if (quand) jeuLigne.append(el("span", "orga-date", date(quand)));
+      li.append(jeuLigne);
+
+      // À apporter
+      if (i.aApporter && i.aApporter.length) {
+        li.append(el("p", "etiquette", "À apporter"));
+        const ul = el("ul");
+        i.aApporter.forEach((l) => ul.append(el("li", "", l)));
+        li.append(ul);
+      }
+
+      // Historique des réponses (si l'invité a changé d'avis)
+      if (i.historique && i.historique.length > 1) {
+        const det = el("details");
+        det.append(el("summary", "", `A changé d'avis (${i.historique.length} réponses)`));
+        const ul = el("ul");
+        i.historique.forEach((h) => ul.append(el("li", "", `${h.reponse} — ${date(h.le)}`)));
+        det.append(ul);
+        li.append(det);
+      }
+
+      // Lien personnel
+      if (i.code && !i.code.startsWith("_")) {
+        const url = new URL(`./?c=${encodeURIComponent(i.code)}`, location.href).href;
+        const p = el("p", "orga-lien");
+        const a = el("a", "", url);
+        a.href = url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        p.append(a);
+        li.append(p);
+      }
+      return li;
+    }
+
+    function afficher(d) {
+      const tous = d.invites;
+      const compte = (f) => tous.filter(f).length;
+      const resume = $("#resume");
+      resume.replaceChildren();
+      [
+        [compte((i) => i.reponse === "oui"), "viennent"],
+        [compte((i) => i.reponse === "non"), "ne viennent pas"],
+        [compte((i) => !i.reponse), "sans réponse"],
+        [compte((i) => i.finiLe), "ont vu leur mission"],
+      ].forEach(([n, texte]) => {
+        const li = el("li");
+        li.append(el("strong", "", String(n)), el("span", "", `${texte} (sur ${tous.length})`));
+        resume.append(li);
+      });
+
+      $("#grille").replaceChildren(...tous.map(carte));
+
+      const autres = [...(d.anciens || []), ...(d.sansCode ? [Object.assign({}, d.sansCode, { noms: "Visiteurs sans code" })] : [])];
+      $("#autres").hidden = autres.length === 0;
+      $("#grille-autres").replaceChildren(...autres.map(carte));
+
+      $("#maj").textContent = `Mis à jour ${date(d.genereLe)}`;
+    }
+
+    async function charger() {
+      $("#erreur-tableau").textContent = "";
+      let r;
+      try {
+        r = await fetch("/api/orga", { headers: { Authorization: `Bearer ${jeton}` }, cache: "no-store" });
+      } catch (e) {
+        montrer(false, "Serveur injoignable. Réessaie dans un instant.");
+        return;
+      }
+      if (r.status === 401 || r.status === 429 || r.status === 503) {
+        const msg = r.status === 401 ? "Code d'accès incorrect."
+          : r.status === 429 ? "Trop d'essais : réessaie dans un quart d'heure."
+          : "La page d'organisation n'est pas configurée sur le serveur (ADMIN_TOKEN).";
+        oublier();
+        montrer(false, msg);
+        return;
+      }
+      if (!r.ok) { $("#erreur-tableau").textContent = `Erreur du serveur (${r.status}).`; return; }
+      afficher(await r.json());
+      montrer(true);
+    }
+
+    function montrer(connecte, erreur) {
+      $("#form-acces").hidden = connecte;
+      $("#tableau").hidden = !connecte;
+      $("#erreur-acces").textContent = erreur || "";
+      if (!connecte) $("#code-acces").focus();
+    }
+    function oublier() {
+      jeton = "";
+      try { sessionStorage.removeItem(CLE); } catch (e) { /* idem */ }
+    }
+
+    $("#form-acces").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      jeton = $("#code-acces").value.trim();
+      $("#code-acces").value = "";
+      try { sessionStorage.setItem(CLE, jeton); } catch (e) { /* idem */ }
+      charger();
+    });
+    $("#btn-actualiser").addEventListener("click", charger);
+    $("#btn-sortir").addEventListener("click", () => { oublier(); montrer(false); });
+
+    if (jeton) charger(); else montrer(false);
+  })();
+  </script>
+</body>
+</html>

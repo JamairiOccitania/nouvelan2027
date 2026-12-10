@@ -26,8 +26,22 @@ const TYPES = {
   ".json": "application/json",
 };
 
+// L'API (réponses oui/non, avancement, page d'organisation) tourne dans le même processus en dev.
+// Données de dev : frontend/api/donnees/ (non versionné). Code d'accès de dev : ADMIN_TOKEN ou la valeur ci-dessous.
+const { creerGestionnaire } = require("../api/serveur.js");
+const JETON_DEV = process.env.ADMIN_TOKEN || "jeton-de-dev-local";
+const api = creerGestionnaire({
+  dossierDonnees: path.resolve(__dirname, "..", "api", "donnees"),
+  cheminConfig: path.join(RACINE, "script.js"),
+  jeton: JETON_DEV,
+});
+console.log(process.env.ADMIN_TOKEN
+  ? "Page d'organisation (dev) : /organisation.html, code d'accès = ADMIN_TOKEN"
+  : `Page d'organisation (dev) : /organisation.html, code d'accès « ${JETON_DEV} »`);
+
 http
-  .createServer((req, res) => {
+  .createServer(async (req, res) => {
+    if (await api(req, res)) return;
     let chemin;
     try {
       chemin = decodeURIComponent(new URL(req.url, "http://x").pathname);
