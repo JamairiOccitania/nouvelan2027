@@ -175,6 +175,32 @@ test("page d'organisation : non indexée, sans innerHTML", () => {
       assert.strictEqual(dernier.statut, 429);
     });
     await new Promise((f) => s.close(f));
+
+    await testA("API : le CONFIG modifié est relu sans redémarrage (et un fichier cassé est ignoré)", async () => {
+      const copie = path.join(dossierDonnees, "script-copie.js");
+      fs.copyFileSync(path.join(dossier, "script.js"), copie);
+      const gerer = creerGestionnaire({ dossierDonnees: path.join(dossierDonnees, "relu"), cheminConfig: copie, jeton: JETON });
+      const s2 = await new Promise((okS) => {
+        const srv = http.createServer(async (req, res) => { if (!(await gerer(req, res))) { res.writeHead(404); res.end(); } });
+        srv.listen(0, "127.0.0.1", () => okS(srv));
+      });
+      const codes = async () => (await appel(s2, "GET", "/api/orga", undefined, auth)).json.invites.map((i) => i.code);
+      assert.ok(!(await codes()).includes("testajout"));
+      // ajout d'un invité dans la copie, avec une date de modification nettement différente
+      const ajout = fs.readFileSync(copie, "utf8").replace("invites: {",
+        'invites: {\n    "testajout": { noms: "Test", vous: false, motCode: "TEST", aApporter: ["x"] },');
+      fs.writeFileSync(copie, ajout);
+      fs.utimesSync(copie, new Date(), new Date(Date.now() + 5000));
+      assert.ok((await codes()).includes("testajout"), "le nouvel invité doit apparaître");
+      assert.strictEqual((await appel(s2, "POST", "/api/reponse", { invite: "testajout", reponse: "oui" })).statut, 200);
+      // fichier cassé : la version précédente est conservée
+      fs.writeFileSync(copie, "const CONFIG = {");
+      fs.utimesSync(copie, new Date(), new Date(Date.now() + 10000));
+      const avant = console.error; console.error = () => {};
+      try { assert.ok((await codes()).includes("testajout"), "version précédente conservée"); }
+      finally { console.error = avant; }
+      await new Promise((f) => s2.close(f));
+    });
   } finally {
     fs.rmSync(dossierDonnees, { recursive: true, force: true });
   }

@@ -105,7 +105,23 @@ function lireCorps(req) {
  * Utilisé par le service de production et par le serveur de dev.
  */
 function creerGestionnaire({ dossierDonnees, cheminConfig, jeton }) {
-  const config = lireConfig(cheminConfig);
+  // Le CONFIG est relu dès que script.js change (utile en dev : plus besoin de redémarrer).
+  // Si la nouvelle version est illisible (fichier en cours d'édition), on garde la précédente.
+  let config = lireConfig(cheminConfig);
+  let versionConfig = fs.statSync(cheminConfig).mtimeMs;
+  function configActuelle() {
+    try {
+      const version = fs.statSync(cheminConfig).mtimeMs;
+      if (version !== versionConfig) {
+        config = lireConfig(cheminConfig);
+        versionConfig = version;
+        console.log("[api] CONFIG relu depuis", cheminConfig);
+      }
+    } catch (err) {
+      console.error("[api] CONFIG illisible, version précédente conservée :", err.message);
+    }
+    return config;
+  }
   const stock = creerStockage(dossierDonnees);
   const empreinte = (s) => crypto.createHash("sha256").update(String(s)).digest();
   const empreinteJeton = typeof jeton === "string" && jeton.length >= 16 ? empreinte(jeton) : null;
@@ -115,7 +131,7 @@ function creerGestionnaire({ dossierDonnees, cheminConfig, jeton }) {
   const cleInvite = (v) => {
     if (v === "" || v === null || v === undefined) return SANS_CODE;
     const code = String(v).trim().toLowerCase();
-    return Object.prototype.hasOwnProperty.call(config.invites, code) ? code : null;
+    return Object.prototype.hasOwnProperty.call(configActuelle().invites, code) ? code : null;
   };
   const fiche = (d, cle) => (d.invites[cle] = d.invites[cle] || {});
 
@@ -131,6 +147,7 @@ function creerGestionnaire({ dossierDonnees, cheminConfig, jeton }) {
   }
 
   function tableauDeBord() {
+    const config = configActuelle();
     const d = stock.lire();
     const ligne = (code, i) => {
       const f = d.invites[code] || {};
