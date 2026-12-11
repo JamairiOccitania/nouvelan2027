@@ -248,7 +248,7 @@ Object.entries(CONFIG.invites).forEach(([code, invite]) => {
     3: {
       reponse: motCoffre,
       affichage: sansAccents(motCoffre).toUpperCase(),
-      onomatopee: null,            // le « CRAC ! » s'affiche sur l'écran des étoiles
+      onomatopee: null,            // le « CLIC ! » s'affiche sur l'écran des étoiles
       phrase: "Le coffre s'ouvre !",
       indice: lettresCoffre
         ? `La première lettre est ${lettresCoffre[0]} et le mot fait ${lettresCoffre.length} lettre${lettresCoffre.length > 1 ? "s" : ""}.`
