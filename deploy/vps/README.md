@@ -1,6 +1,6 @@
 # Déploiement sur le VPS multi-projets
 
-« Prépare ta nuit » tourne sur l'infra partagée `/srv/infra` (Traefik, réseau externe `proxy`) et en respecte
+« Pour le Nouvel An » tourne sur l'infra partagée `/srv/infra` (Traefik, réseau externe `proxy`) et en respecte
 les conventions. Deux services, un seul routeur Traefik :
 
 | Élément | Valeur |

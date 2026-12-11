@@ -43,7 +43,7 @@ jobs:
           for i in $(seq 1 15); do [ "$(docker inspect -f '{{.State.Health.Status}}' essai-api)" = healthy ] && break; sleep 1; done
           docker run -d --name essai-web --network essai -p 8080:80 nouvelan2027-web:ci
           for i in $(seq 1 10); do curl -fsS http://127.0.0.1:8080/sante && break; sleep 1; done
-          curl -fsS http://127.0.0.1:8080/ | grep -q "Prépare ta nuit"
+          curl -fsS http://127.0.0.1:8080/ | grep -q "Pour le Nouvel An"
           curl -fsS -o /dev/null http://127.0.0.1:8080/img/accueil.jpg
           curl -fsS -o /dev/null http://127.0.0.1:8080/organisation.html
           curl -fsS http://127.0.0.1:8080/api/sante

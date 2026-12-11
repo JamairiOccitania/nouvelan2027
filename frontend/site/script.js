@@ -257,7 +257,7 @@ Object.entries(CONFIG.invites).forEach(([code, invite]) => {
   };
 
   function remplirTextes() {
-    const titre = t("Prépare ta nuit", "Préparez votre nuit");
+    const titre = "Pour le Nouvel An";
     $$('[data-t="titre"]').forEach((n) => { n.textContent = titre; });
     document.title = `${titre} 2026 → 2027`;
 

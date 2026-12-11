@@ -1,4 +1,4 @@
-# Projet : nouvelan2027 — « Prépare ta nuit 2026 → 2027 »
+# Projet : nouvelan2027 — « Pour le Nouvel An 2026 → 2027 »
 
 Mini escape game du Nouvel An (site statique, sans framework) + petit service Node sans dépendance
 qui enregistre les réponses oui/non et l'avancement des invités. Pas de Django, pas de base PostgreSQL.

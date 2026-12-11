@@ -308,9 +308,10 @@ p:last-child { margin-bottom: 0; }
 }
 .entete__ligne {
   display: flex;
+  flex-wrap: wrap;             /* très petits écrans : le badge passe sous le titre */
   align-items: center;
   justify-content: space-between;
-  gap: .75rem;
+  gap: .5rem .75rem;
   margin-bottom: .75rem;
 }
 .entete__titre {
