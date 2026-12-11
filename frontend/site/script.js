@@ -18,6 +18,7 @@ const CONFIG = {
     // lien gardé en ?c=elsa-emma (QR code déjà prévu) ; seul le nom affiché a changé
     "elsa-emma":         { noms: "Manu et Elsa",         vous: true,  motCode: "MINUIT", aApporter: ["Une entrée", "Des fruits", "Une bouteille de votre choix"] },
     "oceane":            { noms: "Océane",               vous: false, motCode: "BELLA", aApporter: ["Ton sourire", "Ta bonne humeur", "Je t'aime"] },
+    "lo":                { noms: "Lo",                   vous: false, motCode: "RENOUVEAU", aApporter: ["Des verrines", "De la truite", "Du vin pétillant"] },
   },
 };
 
