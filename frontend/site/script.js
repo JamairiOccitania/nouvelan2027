@@ -11,12 +11,13 @@ const CONFIG = {
     // motCode : un mot court (3 à 7 lettres) à déchiffrer dans le coffre
     // aApporter : la liste affichée sur l'écran final, une ligne par élément (1 à 5 lignes)
     // Exemple : motCode: "PAIN", aApporter: ["2 baguettes de pain", "1 beau plateau de fromages", "Ta plus belle bonne humeur"]
+    // Couples : toujours le prénom féminin en premier dans « noms »
     "gilles":            { noms: "Gilles",               vous: false, motCode: "CHAMPAGNE", aApporter: ["Un dessert", "Une bouteille de champagne ou de blanquette"] },
     "muriel":            { noms: "Muriel",               vous: false, motCode: "FESTIVITÉS", aApporter: ["Des gâteaux apéro", "Des crevettes", "Une boisson sans alcool"] },
     "marco":             { noms: "Marco",                vous: false, motCode: "VOEUX", aApporter: ["Du chocolat", "Une bouteille"] },
     "sandrine-stephane": { noms: "Sandrine et Stéphane", vous: true,  motCode: "RÉVEILLON", aApporter: ["Du fromage", "Des huîtres", "Une bouteille de vin blanc"] },
     // lien gardé en ?c=elsa-emma (QR code déjà prévu) ; seul le nom affiché a changé
-    "elsa-emma":         { noms: "Manu et Elsa",         vous: true,  motCode: "MINUIT", aApporter: ["Une entrée", "Des fruits", "Une bouteille de votre choix"] },
+    "elsa-emma":         { noms: "Elsa et Manu",         vous: true,  motCode: "MINUIT", aApporter: ["Une entrée", "Des fruits", "Une bouteille de votre choix"] },
     "oceane":            { noms: "Océane",               vous: false, motCode: "BELLA", aApporter: ["Ton sourire", "Ta bonne humeur", "Je t'aime"] },
     "lo":                { noms: "Lo",                   vous: false, motCode: "RENOUVEAU", aApporter: ["Des verrines", "De la truite", "Du vin pétillant"] },
   },
