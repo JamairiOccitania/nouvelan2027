@@ -33,7 +33,8 @@ function lireConfig(cheminScript) {
   for (const [code, i] of Object.entries(CONFIG.invites)) {
     invites[code] = { noms: String(i.noms), vous: Boolean(i.vous), aApporter: aApporter[code] };
   }
-  return { rendezVous: CONFIG.rendezVous, invites };
+  const pourTous = Array.isArray(CONFIG.pourTous) ? CONFIG.pourTous.map(String).filter((l) => l.trim()) : [];
+  return { rendezVous: CONFIG.rendezVous, pourTous, invites };
 }
 
 /** Fichier JSON + file d'écriture (une écriture à la fois, tmp puis rename). */
@@ -142,6 +143,7 @@ function creerGestionnaire({ dossierDonnees, cheminConfig, jeton }) {
     return {
       genereLe: maintenant(),
       rendezVous: config.rendezVous,
+      pourTous: config.pourTous,
       invites: Object.entries(config.invites).map(([code, i]) => ligne(code, i)),
       // codes enregistrés qui ne sont plus dans le CONFIG (invité renommé ou retiré)
       anciens: Object.keys(d.invites).filter((c) => c !== SANS_CODE && !config.invites[c]).map((c) => ligne(c, null)),

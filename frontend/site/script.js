@@ -2,16 +2,21 @@
    CONFIGURATION — tout le contenu modifiable est ici
    ========================================================= */
 const CONFIG = {
-  rendezVous: { date: "jeudi 31 décembre", heure: "[HEURE]", lieu: "[LIEU]" },
+  // lieu : avec sa préposition (« au 28 rue… », « chez Gilles »)
+  // convives : affiché « Nous serons … pour la fête. » sur l'écran final (laisser "" pour ne rien afficher)
+  rendezVous: { date: "jeudi 31 décembre", heure: "19h30", lieu: "au 28 rue de la Marne", convives: "une dizaine" },
+  // Affiché à tous les invités sous leur liste personnelle (« Et pour tout le monde : »)
+  pourTous: ["De la joie et de la bonne humeur", "L'esprit de fête", "Une playlist musicale"],
   invites: {
     // motCode : un mot court (3 à 7 lettres) à déchiffrer dans le coffre
     // aApporter : la liste affichée sur l'écran final, une ligne par élément (1 à 5 lignes)
     // Exemple : motCode: "PAIN", aApporter: ["2 baguettes de pain", "1 beau plateau de fromages", "Ta plus belle bonne humeur"]
-    "gilles":            { noms: "Gilles",               vous: false, motCode: "[MOT]", aApporter: ["[LIGNE 1]", "[LIGNE 2]"] },
-    "muriel":            { noms: "Muriel",               vous: false, motCode: "[MOT]", aApporter: ["[LIGNE 1]", "[LIGNE 2]"] },
-    "marco":             { noms: "Marco",                vous: false, motCode: "[MOT]", aApporter: ["[LIGNE 1]", "[LIGNE 2]"] },
-    "sandrine-stephane": { noms: "Sandrine et Stéphane", vous: true,  motCode: "[MOT]", aApporter: ["[LIGNE 1]", "[LIGNE 2]"] },
-    "elsa-emma":         { noms: "Elsa et Emma",         vous: true,  motCode: "[MOT]", aApporter: ["[LIGNE 1]", "[LIGNE 2]"] },
+    "gilles":            { noms: "Gilles",               vous: false, motCode: "CHAMPAGNE", aApporter: ["Un dessert", "Une bouteille de champagne ou de blanquette"] },
+    "muriel":            { noms: "Muriel",               vous: false, motCode: "FESTIVITÉS", aApporter: ["Des gâteaux apéro", "Des crevettes", "Une boisson sans alcool"] },
+    "marco":             { noms: "Marco",                vous: false, motCode: "VOEUX", aApporter: ["Du chocolat", "Une bouteille"] },
+    "sandrine-stephane": { noms: "Sandrine et Stéphane", vous: true,  motCode: "RÉVEILLON", aApporter: ["Du fromage", "Des huîtres", "Une bouteille de vin blanc"] },
+    // lien gardé en ?c=elsa-emma (QR code déjà prévu) ; seul le nom affiché a changé
+    "elsa-emma":         { noms: "Manu et Elsa",         vous: true,  motCode: "MINUIT", aApporter: ["Une entrée", "Des fruits", "Une bouteille de votre choix"] },
     "oceane":            { noms: "Océane",               vous: false, motCode: "BELLA", aApporter: ["Ton sourire", "Ta bonne humeur", "Je t'aime"] },
   },
 };
@@ -273,27 +278,31 @@ Object.entries(CONFIG.invites).forEach(([code, invite]) => {
     $('[data-t="etoiles-consigne"]').textContent = t(
       "Dernière étape : fais un vœu et touche une étoile pour découvrir ta mission.",
       "Dernière étape : faites un vœu et touchez une étoile pour découvrir votre mission.");
-    $('[data-t="etoiles-aide"]').textContent = t(
-      "N'importe laquelle… elles connaissent toutes ton secret.",
-      "N'importe laquelle… elles connaissent toutes votre secret.");
 
     $("#titre-final").textContent = invite ? `Bravo ${invite.noms} !` : "Bravo !";
     $("#mission-titre").textContent = t("Ta mission pour le 31", "Votre mission pour le 31");
     $("#mission-apporte").textContent = t("Tu apportes :", "Vous apportez :");
-    const liste = $("#mission-liste");
-    liste.replaceChildren();
-    aApporter.forEach((ligne) => {
-      const li = el("li", "mission__ligne");
-      li.append(
-        svgEl("0 0 28 28", "mission__pastille",
-          '<circle cx="14" cy="14" r="11.5" fill="#A8DCC8" stroke="#3B3346" stroke-width="3"/>' +
-          '<path d="M8.5 14.5L12.5 18.5L19.5 10" fill="none" stroke="#3B3346" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'),
-        el("span", "mission__texte", ligne));
-      liste.append(li);
-    });
+    const remplirListe = (liste, lignes) => {
+      liste.replaceChildren();
+      lignes.forEach((ligne) => {
+        const li = el("li", "mission__ligne");
+        li.append(
+          svgEl("0 0 28 28", "mission__pastille",
+            '<circle cx="14" cy="14" r="11.5" fill="#A8DCC8" stroke="#3B3346" stroke-width="3"/>' +
+            '<path d="M8.5 14.5L12.5 18.5L19.5 10" fill="none" stroke="#3B3346" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'),
+          el("span", "mission__texte", ligne));
+        liste.append(li);
+      });
+    };
+    remplirListe($("#mission-liste"), aApporter);
+    // Liste commune à tous les invités
+    const pourTous = listeAApporter(CONFIG.pourTous || []);
+    $("#mission-tous").hidden = pourTous.length === 0;
+    remplirListe($("#mission-tous-liste"), pourTous);
     const rdv = CONFIG.rendezVous;
+    const convives = rdv.convives ? ` Nous serons ${rdv.convives} pour la fête.` : "";
     $("#rdv-texte").textContent =
-      `Rendez-vous ${rdv.date} à ${rdv.heure}, chez ${rdv.lieu}. On compte sur ${t("toi", "vous")} pour le décompte !`;
+      `Rendez-vous ${rdv.date} à ${rdv.heure}, ${rdv.lieu}.${convives} On compte sur ${t("toi", "vous")} pour le décompte !`;
   }
 
   /* =========================================================

@@ -67,6 +67,10 @@
       <p class="orga-erreur" id="erreur-tableau" role="alert"></p>
 
       <ul class="orga-resume" id="resume" style="margin-block: 1rem 1.5rem"></ul>
+      <div class="case" id="pour-tous" hidden style="margin-bottom: 1.5rem">
+        <p class="etiquette">Pour tout le monde</p>
+        <ul id="pour-tous-liste" style="margin: 0; padding-left: 1.2rem"></ul>
+      </div>
       <ul class="orga-grille" id="grille"></ul>
 
       <div id="autres" hidden style="margin-top: 1.5rem">
@@ -168,6 +172,10 @@
         li.append(el("strong", "", String(n)), el("span", "", `${texte} (sur ${tous.length})`));
         resume.append(li);
       });
+
+      const communs = d.pourTous || [];
+      $("#pour-tous").hidden = communs.length === 0;
+      $("#pour-tous-liste").replaceChildren(...communs.map((l) => el("li", "", l)));
 
       $("#grille").replaceChildren(...tous.map(carte));
 

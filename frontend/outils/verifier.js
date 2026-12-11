@@ -22,6 +22,12 @@ const test = (nom, fn) => { fn(); ok++; console.log("ok  -", nom); };
 test("CONFIG.rendezVous complet", () => {
   for (const k of ["date", "heure", "lieu"]) assert.ok(typeof CONFIG.rendezVous[k] === "string" && CONFIG.rendezVous[k]);
 });
+test("CONFIG.pourTous : liste de lignes (facultative)", () => {
+  if (CONFIG.pourTous === undefined) return;
+  assert.ok(Array.isArray(CONFIG.pourTous), "pourTous doit être une liste");
+  for (const l of CONFIG.pourTous) assert.ok(typeof l === "string" && l.trim(), "ligne vide dans pourTous");
+  assert.ok(html.includes('id="mission-tous-liste"'));
+});
 test("CONFIG.invites bien formés", () => {
   for (const [code, inv] of Object.entries(CONFIG.invites)) {
     assert.match(code, /^[a-z0-9-]+$/, `code invalide pour une URL : ${code}`);
@@ -155,6 +161,7 @@ test("page d'organisation : non indexée, sans innerHTML", () => {
       assert.ok(g.finiLe && g.noms === CONFIG.invites[code].noms && g.aApporter.length >= 1);
       assert.strictEqual(r.json.invites.length, Object.keys(CONFIG.invites).length);
       assert.ok(r.json.sansCode && r.json.sansCode.reponse === "oui");
+      assert.deepStrictEqual(r.json.pourTous, Array.from(CONFIG.pourTous || []));
     });
     await testA("API : les données survivent à un redémarrage", async () => {
       await new Promise((f) => s.close(f));

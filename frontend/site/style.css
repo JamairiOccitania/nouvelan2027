@@ -698,6 +698,23 @@ p:last-child { margin-bottom: 0; }
 .mission__pastille { flex: none; width: 1.3em; height: 1.3em; }   /* = une ligne de texte */
 .mission__texte { min-width: 0; overflow-wrap: break-word; }
 
+/* Liste commune à tous les invités, sous la liste personnelle */
+.mission__tous {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 3px dashed var(--encre);
+}
+.mission__tous-titre {
+  margin: 0 0 .25rem;
+  font-family: var(--police-titre);
+  font-weight: 400;
+  font-size: clamp(1.5rem, 6vw, 1.875rem);
+  line-height: 1.1;
+  letter-spacing: .03em;
+  color: var(--framboise);
+}
+.mission__liste--tous .mission__ligne { font-size: 1.125rem; padding: .5rem 0; }
+
 /* ---------- Effets : pluie de feuilles et flocons ---------- */
 
 .effets {
