@@ -123,6 +123,8 @@ Object.entries(CONFIG.invites).forEach(([code, invite]) => {
 
   const etat = charger();
   const mouvementReduit = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // Téléphone ou tablette : écran tactile, sans souris
+  const ecranTactile = window.matchMedia("(hover: none) and (pointer: coarse)");
   let focusAuto = false;      // vrai quand le focus est donné par le script (changement d'écran)
 
   /* ---------- Raccourcis DOM ---------- */
@@ -421,8 +423,11 @@ Object.entries(CONFIG.invites).forEach(([code, invite]) => {
 
     window.scrollTo(0, 0);
     if (focus) {
-      // Énigme : focus direct sur le champ de réponse ; sinon sur le titre
-      const cibleFocus = n ? champsDe(n)[0] : cible.querySelector("h1[tabindex], h2[tabindex]");
+      // Énigme : focus direct sur le champ de réponse ; sinon sur le titre.
+      // Exception : énigme 1 sur écran tactile, il faut d'abord regarder l'image pour compter,
+      // donc pas de clavier qui s'ouvre tout seul : focus sur le titre.
+      const sansClavier = n === 1 && ecranTactile.matches;
+      const cibleFocus = n && !sansClavier ? champsDe(n)[0] : cible.querySelector("h1[tabindex], h2[tabindex]");
       if (cibleFocus) {
         focusAuto = true;
         cibleFocus.focus({ preventScroll: true });
